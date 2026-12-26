@@ -13,7 +13,7 @@ tags:
   - SFT
   - 知识蒸馏
 featured: false
-order: 3
+order: 6
 ---
 
 # 从 0 到 1 的大语言模型实现与优化（25M）

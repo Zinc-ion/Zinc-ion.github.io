@@ -12,7 +12,7 @@ tags:
   - BGE-Reranker
   - 知识图谱
 featured: false
-order: 4
+order: 7
 ---
 
 # 医学领域 LLM 实践：Qwen-7B CoT 微调与 LightRAG 知识图谱问答

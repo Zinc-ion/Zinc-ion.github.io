@@ -7,10 +7,12 @@ tags:
   - "P/D分离"
   - "Profiling"
   - "排障复盘"
-featured: true
+featured: false
 order: 2
 ---
 # 一次 8 KB 拷贝为什么要等 30 毫秒？四卡 vLLM 原生 P/D 性能定位复盘
+
+> 本文为 [无 NVLink / P2P 下的四卡 vLLM 原生 P/D 分离定位与 KV 优化（Qwen3.8-27B）](/projects/vllm-4gpu-pd-optimization) 的底层 Profiling 专项排查实录。
 
 四条请求一起到达。第一条正在出字，另三条迟迟看不到首字。看客户端，很像后来的请求在排队等第一条结束。追到 GPU 后发现，后续请求的状态早已开始交接；D 在接收侧逐块写入显存，线程每写一块都要等本地 GPU 完成。图模式下，慢样本等待开工约 30.8 毫秒，真正搬数据约 1.5 微秒。这个区别决定了应该改哪里。
 
