@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 556" width="1160" height="556">
+  <defs>
+    <linearGradient id="bgPaper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="hdrAmpere" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2c698a"/>
+    </linearGradient>
+    <linearGradient id="hdrAda" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#a87022"/>
+    </linearGradient>
+    <linearGradient id="hdrHopper" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c2d19"/>
+      <stop offset="100%" stop-color="#b03e25"/>
+    </linearGradient>
+    <linearGradient id="hdrBlackwell" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#317358"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1160" height="556" rx="8" fill="url(#bgPaper)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Top Editorial Rule & Title -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">NVIDIA GPU 架构 × Tensor Core 指令 × FlashAttention 协同演进全景</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">从 SM80 (Ampere) 到 SM100 (Blackwell) 的硬件断代与算法对齐 · 附 SM89 (RTX 4090) 与 SM120 (RTX 5090) 分支边界</text>
+  <line x1="24" y1="76" x2="1136" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- Left Swimlane Track Labels -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Row 1 Label -->
+    <rect x="22" y="142" width="90" height="148" rx="6" fill="#f1ece3" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="67" y="204" text-anchor="middle" font-size="13" font-weight="700" fill="#292524">硬件架构</text>
+    <text x="67" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#292524">与存储层</text>
+    <text x="67" y="246" text-anchor="middle" font-size="10.5" fill="#78716c">SM / 精度 / L2</text>
+
+    <!-- Row 2 Label -->
+    <rect x="22" y="304" width="90" height="104" rx="6" fill="#f1ece3" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="67" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#292524">矩阵乘</text>
+    <text x="67" y="368" text-anchor="middle" font-size="13" font-weight="700" fill="#292524">指令演进</text>
+    <text x="67" y="388" text-anchor="middle" font-size="10.5" fill="#78716c">MMA 发射模型</text>
+
+    <!-- Row 3 Label -->
+    <rect x="22" y="422" width="90" height="92" rx="6" fill="#f1ece3" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="67" y="460" text-anchor="middle" font-size="13" font-weight="700" fill="#292524">Attention</text>
+    <text x="67" y="480" text-anchor="middle" font-size="13" font-weight="700" fill="#292524">协同演进</text>
+    <text x="67" y="499" text-anchor="middle" font-size="10.5" fill="#78716c">FA-1 → FA-4</text>
+  </g>
+
+  <!-- ==================== COL 1: SM80 Ampere ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Column Header -->
+    <rect x="130" y="90" width="228" height="42" rx="6" fill="url(#hdrAmpere)"/>
+    <text x="244" y="109" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">SM80 · Ampere</text>
+    <text x="244" y="125" text-anchor="middle" font-size="11" fill="#d9eaf3">代表卡：A100 (HBM2e · 40MB L2)</text>
+
+    <!-- Row 1 Card -->
+    <rect x="130" y="142" width="228" height="148" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <circle cx="146" cy="164" r="3.5" fill="#1e4e68"/>
+    <text x="156" y="168" font-size="12" font-weight="600" fill="#1c1917">cp.async 异步搬运</text>
+    <text x="156" y="185" font-size="11" fill="#57534e">DRAM → SMEM 绕过寄存器</text>
+    <circle cx="146" cy="208" r="3.5" fill="#1e4e68"/>
+    <text x="156" y="212" font-size="12" font-weight="600" fill="#1c1917">TF32 / FP16 / BF16 / INT8</text>
+    <text x="156" y="229" font-size="11" fill="#57534e">3rd-Gen Tensor Core</text>
+    <rect x="142" y="246" width="204" height="32" rx="4" fill="#e5eff4" stroke="#bfd3df" stroke-width="1"/>
+    <text x="244" y="266" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e4e68">无原生 FP8 · 无 TMA / WGMMA</text>
+
+    <!-- Row 2 Card -->
+    <rect x="130" y="304" width="228" height="104" rx="6" fill="#ffffff" stroke="#bfd3df" stroke-width="1.2"/>
+    <rect x="142" y="314" width="128" height="22" rx="4" fill="#e5eff4"/>
+    <text x="206" y="329" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e4e68">WMMA / mma.sync</text>
+    <text x="144" y="356" font-size="11.5" fill="#292524">· 1 Warp (32 线程) 同步发射</text>
+    <text x="144" y="376" font-size="11.5" fill="#292524">· A / B 须先搬进通用寄存器</text>
+    <text x="144" y="396" font-size="11.5" fill="#57534e">· 累加器 C 驻留寄存器</text>
+
+    <!-- Row 3 Card -->
+    <rect x="130" y="422" width="228" height="92" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <text x="144" y="444" font-size="12.5" font-weight="700" fill="#1e4e68">FlashAttention-1 / FA-2</text>
+    <text x="144" y="466" font-size="11.5" fill="#292524">· Tiling + Online Softmax</text>
+    <text x="144" y="485" font-size="11.5" fill="#292524">· FA-2 外 Q 内 KV + Split-Q</text>
+    <text x="144" y="503" font-size="11" fill="#57534e">· 算力利用率 30% → 50%~73%</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g>
+    <line x1="358" y1="111" x2="386" y2="111" stroke="#8a5a18" stroke-width="2"/>
+    <polygon points="384,106 394,111 384,116" fill="#8a5a18"/>
+    <line x1="358" y1="216" x2="386" y2="216" stroke="#a8a29e" stroke-width="1.6"/>
+    <polygon points="384,211 394,216 384,221" fill="#a8a29e"/>
+    <line x1="358" y1="356" x2="386" y2="356" stroke="#a8a29e" stroke-width="1.6"/>
+    <polygon points="384,351 394,356 384,361" fill="#a8a29e"/>
+    <line x1="358" y1="468" x2="386" y2="468" stroke="#a8a29e" stroke-width="1.6"/>
+    <polygon points="384,463 394,468 384,473" fill="#a8a29e"/>
+  </g>
+
+  <!-- ==================== COL 2: SM89 Ada ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Column Header -->
+    <rect x="394" y="90" width="228" height="42" rx="6" fill="url(#hdrAda)"/>
+    <text x="508" y="109" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">SM89 · Ada Lovelace</text>
+    <text x="508" y="125" text-anchor="middle" font-size="11" fill="#fcecd2">RTX 4090 / L40S (72MB L2)</text>
+
+    <!-- Row 1 Card -->
+    <rect x="394" y="142" width="228" height="148" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <rect x="406" y="151" width="204" height="22" rx="4" fill="#f5e3c3"/>
+    <text x="508" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#8a5a18">血统近 Ampere · 非降级版 H100</text>
+    <circle cx="410" cy="191" r="3.5" fill="#8a5a18"/>
+    <text x="420" y="195" font-size="12" font-weight="600" fill="#1c1917">+ 原生 FP8 (E4M3/E5M2)</text>
+    <circle cx="410" cy="214" r="3.5" fill="#8a5a18"/>
+    <text x="420" y="218" font-size="12" font-weight="600" fill="#1c1917">+ 72 MB 超大 L2 Cache</text>
+    <circle cx="410" cy="237" r="3.5" fill="#a8a29e"/>
+    <text x="420" y="241" font-size="11.5" fill="#57534e">无 TMA / WGMMA / elect.sync</text>
+    <text x="420" y="261" font-size="11.5" fill="#57534e">无原生 FP4 (走 Marlin W4A16)</text>
+    <text x="420" y="279" font-size="11" fill="#8a5a18">基准测试须清 L2 防热缓存假加速</text>
+
+    <!-- Row 2 Card -->
+    <rect x="394" y="304" width="228" height="104" rx="6" fill="#ffffff" stroke="#dec296" stroke-width="1.2"/>
+    <rect x="406" y="314" width="154" height="22" rx="4" fill="#f5e3c3"/>
+    <text x="483" y="329" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8a5a18">仍为 mma.sync (同 SM80)</text>
+    <text x="408" y="356" font-size="11.5" fill="#292524">· 新增 FP8 mma.sync 指令</text>
+    <text x="408" y="376" font-size="11.5" fill="#292524">· elect_one 回退 lane_idx==0</text>
+    <text x="408" y="396" font-size="11.5" fill="#57534e">· 无 PDL · 无 Cluster 协作</text>
+
+    <!-- Row 3 Card -->
+    <rect x="394" y="422" width="228" height="92" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <text x="408" y="444" font-size="12.5" font-weight="700" fill="#8a5a18">最高支持 FlashAttention-2</text>
+    <text x="408" y="466" font-size="11.5" fill="#292524">· 缺少 TMA / WGMMA 无法跑 FA-3</text>
+    <text x="408" y="485" font-size="11.5" fill="#292524">· Decode 靠 Split-KV / FlashInfer</text>
+    <text x="408" y="503" font-size="11" fill="#57534e">· 4090 单卡大并发优先 W8A8 FP8</text>
+  </g>
+
+  <!-- Generation Leap Divider (Col 2 -> Col 3) -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <line x1="640" y1="88" x2="640" y2="516" stroke="#8c2d19" stroke-width="1.8" stroke-dasharray="5,4"/>
+    <rect x="625" y="192" width="30" height="72" rx="14" fill="#8c2d19"/>
+    <text x="640" y="213" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">硬</text>
+    <text x="640" y="227" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">件</text>
+    <text x="640" y="241" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">跃</text>
+    <text x="640" y="255" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">迁</text>
+    <polygon points="649,106 658,111 649,116" fill="#8c2d19"/>
+    <polygon points="649,351 658,356 649,361" fill="#8c2d19"/>
+    <polygon points="649,463 658,468 649,473" fill="#8c2d19"/>
+  </g>
+
+  <!-- ==================== COL 3: SM90 Hopper ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Column Header -->
+    <rect x="658" y="90" width="228" height="42" rx="6" fill="url(#hdrHopper)"/>
+    <text x="772" y="109" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">SM90 / SM90a · Hopper</text>
+    <text x="772" y="125" text-anchor="middle" font-size="11" fill="#f7ddd6">H100 / H200 (HBM3/3e · 须编 sm_90a)</text>
+
+    <!-- Row 1 Card -->
+    <rect x="658" y="142" width="228" height="148" rx="6" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1.2"/>
+    <circle cx="674" cy="162" r="3.5" fill="#8c2d19"/>
+    <text x="684" y="166" font-size="12" font-weight="600" fill="#1c1917">+ TMA 硬件搬运引擎</text>
+    <text x="684" y="182" font-size="11" fill="#57534e">自动算址 + 硬件 Swizzle 防冲突</text>
+    <circle cx="674" cy="203" r="3.5" fill="#8c2d19"/>
+    <text x="684" y="207" font-size="12" font-weight="600" fill="#1c1917">+ Cluster / DSMEM / elect.sync</text>
+    <circle cx="674" cy="226" r="3.5" fill="#8c2d19"/>
+    <text x="684" y="230" font-size="12" font-weight="600" fill="#1c1917">+ Warp Specialization + PDL</text>
+    <rect x="670" y="246" width="204" height="32" rx="4" fill="#f3ddd6" stroke="#ddb8ae" stroke-width="1"/>
+    <text x="772" y="266" text-anchor="middle" font-size="11.5" font-weight="600" fill="#8c2d19">setmaxnreg 动态调配寄存器</text>
+
+    <!-- Row 2 Card -->
+    <rect x="658" y="304" width="228" height="104" rx="6" fill="#ffffff" stroke="#ddb8ae" stroke-width="1.2"/>
+    <rect x="670" y="314" width="188" height="22" rx="4" fill="#f3ddd6"/>
+    <text x="764" y="329" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8c2d19">wgmma.mma_async (WGMMA)</text>
+    <text x="672" y="356" font-size="11.5" fill="#292524">· 4 Warp (128 线程) 异步发射</text>
+    <text x="672" y="376" font-size="11.5" fill="#292524">· 直接从 SMEM 读矩阵 B / A</text>
+    <text x="672" y="396" font-size="11.5" fill="#8c2d19">· 累加器 C 仍占 WarpGroup 寄存器</text>
+
+    <!-- Row 3 Card -->
+    <rect x="658" y="422" width="228" height="92" rx="6" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1.2"/>
+    <text x="672" y="444" font-size="12.5" font-weight="700" fill="#8c2d19">FlashAttention-3</text>
+    <text x="672" y="466" font-size="11.5" fill="#292524">· TMA + WGMMA 异步流水线</text>
+    <text x="672" y="485" font-size="11.5" fill="#292524">· Ping-Pong 重叠 GEMM/Softmax</text>
+    <text x="672" y="503" font-size="11" fill="#57534e">· FP8 + Hadamard 旋转 (~1.2 PFLOPS)</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <g>
+    <line x1="886" y1="111" x2="914" y2="111" stroke="#245642" stroke-width="2"/>
+    <polygon points="912,106 922,111 912,116" fill="#245642"/>
+    <line x1="886" y1="216" x2="914" y2="216" stroke="#245642" stroke-width="1.6"/>
+    <polygon points="912,211 922,216 912,221" fill="#245642"/>
+    <line x1="886" y1="356" x2="914" y2="356" stroke="#245642" stroke-width="1.6"/>
+    <polygon points="912,351 922,356 912,361" fill="#245642"/>
+    <line x1="886" y1="468" x2="914" y2="468" stroke="#245642" stroke-width="1.6"/>
+    <polygon points="912,463 922,468 912,473" fill="#245642"/>
+  </g>
+
+  <!-- ==================== COL 4: SM100 Blackwell ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Column Header -->
+    <rect x="922" y="90" width="216" height="42" rx="6" fill="url(#hdrBlackwell)"/>
+    <text x="1030" y="109" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">SM100a · Blackwell</text>
+    <text x="1030" y="125" text-anchor="middle" font-size="11" fill="#d3ebe0">B200 / GB200 (5th-Gen TC)</text>
+
+    <!-- Row 1 Card -->
+    <rect x="922" y="142" width="216" height="148" rx="6" fill="#eff6f2" stroke="#b0d1c2" stroke-width="1.2"/>
+    <circle cx="937" cy="162" r="3.5" fill="#245642"/>
+    <text x="947" y="166" font-size="12" font-weight="600" fill="#1c1917">+ TMEM (256 KB/SM)</text>
+    <text x="947" y="182" font-size="11" fill="#57534e">张量专用内存，专存累加器</text>
+    <circle cx="937" cy="203" r="3.5" fill="#245642"/>
+    <text x="947" y="207" font-size="12" font-weight="600" fill="#1c1917">+ 原生块缩放 NVFP4/MXFP4</text>
+    <circle cx="937" cy="226" r="3.5" fill="#245642"/>
+    <text x="947" y="230" font-size="12" font-weight="600" fill="#1c1917">+ 2-CTA MMA + CLC 调度</text>
+    <rect x="933" y="246" width="194" height="32" rx="4" fill="#dceee5" stroke="#b0d1c2" stroke-width="1"/>
+    <text x="1030" y="261" text-anchor="middle" font-size="10.5" font-weight="600" fill="#245642">注意：RTX 5090 为 SM120</text>
+    <text x="1030" y="274" text-anchor="middle" font-size="10.5" fill="#245642">有原生 FP4/TMA，无 TMEM</text>
+
+    <!-- Row 2 Card -->
+    <rect x="922" y="304" width="216" height="104" rx="6" fill="#ffffff" stroke="#b0d1c2" stroke-width="1.2"/>
+    <rect x="933" y="314" width="160" height="22" rx="4" fill="#dceee5"/>
+    <text x="1013" y="329" text-anchor="middle" font-size="11.5" font-weight="700" fill="#245642">tcgen05.mma (UMMA)</text>
+    <text x="935" y="356" font-size="11.5" fill="#292524">· 单线程异步发射 (1-thread)</text>
+    <text x="935" y="376" font-size="11.5" fill="#292524">· 累加器入 TMEM (0 占寄存器)</text>
+    <text x="935" y="396" font-size="11.5" fill="#245642">· 支持 2-CTA 跨 SM 共享权重</text>
+
+    <!-- Row 3 Card -->
+    <rect x="922" y="422" width="216" height="92" rx="6" fill="#eff6f2" stroke="#b0d1c2" stroke-width="1.2"/>
+    <text x="935" y="444" font-size="12.5" font-weight="700" fill="#245642">FlashAttention-4</text>
+    <text x="935" y="466" font-size="11.5" fill="#292524">· tcgen05 + TMEM 释放寄存器</text>
+    <text x="935" y="485" font-size="11.5" fill="#292524">· FMA 多项式分担 exp2 瓶颈</text>
+    <text x="935" y="503" font-size="11" fill="#57534e">· 条件 Rescaling + CuTe-DSL</text>
+  </g>
+
+  <!-- Footer Key Takeaway Bar -->
+  <rect x="22" y="524" width="1116" height="22" rx="4" fill="#efeae0"/>
+  <text x="580" y="539" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" fill="#57534e">演进主线：发射粒度 32线程 → 128线程异步 → 单线程异步  |  操作数路径 Reg → SMEM直读 → SMEM+TMEM  |  编译铁律：WGMMA 须 sm_90a，tcgen05 须 sm_100a（跨代不可直接复用）</text>
+</svg>
