@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 584" width="1200" height="584">
+  <defs>
+    <linearGradient id="bgPaper3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="roofRamp" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e8f1f5"/>
+      <stop offset="100%" stop-color="#f3e6e2"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="584" rx="8" fill="url(#bgPaper3)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">M = K + 1 错位并行验证、FR-Spec 无损残差恢复与 Roofline 硬件边界</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">左：为什么单步恒产出 a + 1 个 token，以及草稿词表裁剪（q = 0）的严格无损数学机制 · 右：单并发带宽红利 vs 高并发算力饱和退化</text>
+  <line x1="24" y1="76" x2="1176" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- ==================== LEFT PANEL: Verify + Lossless OOV ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="92" width="590" height="468" rx="8" fill="#ffffff" stroke="#d8d1c5" stroke-width="1.3"/>
+
+    <!-- Top Sub-Panel: M = K+1 Alignment -->
+    <text x="42" y="118" font-size="14" font-weight="700" fill="#1e4e68">A. Target 并行验证错位对齐机制（以 K = 3, M = 4 为例）</text>
+
+    <!-- Input Token Row -->
+    <text x="42" y="144" font-size="11" font-weight="600" fill="#57534e">喂给 Target 的 4 个输入：</text>
+    <rect x="42" y="152" width="118" height="36" rx="5" fill="#1e4e68"/>
+    <text x="101" y="168" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#ffffff">pos 0: t_last</text>
+    <text x="101" y="182" text-anchor="middle" font-size="9.5" fill="#d9eaf3">上步已确认</text>
+
+    <rect x="176" y="152" width="118" height="36" rx="5" fill="#f3f7f9" stroke="#1e4e68" stroke-width="1.3"/>
+    <text x="235" y="168" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#1e4e68">pos 1: d_0</text>
+    <text x="235" y="182" text-anchor="middle" font-size="9.5" fill="#57534e">草稿第 1 词</text>
+
+    <rect x="310" y="152" width="118" height="36" rx="5" fill="#f3f7f9" stroke="#1e4e68" stroke-width="1.3"/>
+    <text x="369" y="168" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#1e4e68">pos 2: d_1</text>
+    <text x="369" y="182" text-anchor="middle" font-size="9.5" fill="#57534e">草稿第 2 词</text>
+
+    <rect x="444" y="152" width="152" height="36" rx="5" fill="#f3f7f9" stroke="#1e4e68" stroke-width="1.3"/>
+    <text x="520" y="168" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#1e4e68">pos 3: d_2</text>
+    <text x="520" y="182" text-anchor="middle" font-size="9.5" fill="#57534e">草稿第 3 词</text>
+
+    <!-- Target Causal Block -->
+    <rect x="42" y="200" width="554" height="30" rx="5" fill="#f1ece3" stroke="#c8c0b2"/>
+    <text x="319" y="219" text-anchor="middle" font-size="11.5" font-weight="700" fill="#292524">Target 40 层主干 · 仅 1 次前向 + Causal Mask（权重仅从显存读 1 遍）</text>
+
+    <!-- Down arrows -->
+    <line x1="101" y1="230" x2="101" y2="246" stroke="#245642" stroke-width="1.6"/>
+    <polygon points="97,244 101,251 105,244" fill="#245642"/>
+    <line x1="235" y1="230" x2="235" y2="246" stroke="#245642" stroke-width="1.6"/>
+    <polygon points="231,244 235,251 239,244" fill="#245642"/>
+    <line x1="369" y1="230" x2="369" y2="246" stroke="#8c2d19" stroke-width="1.6"/>
+    <polygon points="365,244 369,251 373,244" fill="#8c2d19"/>
+    <line x1="520" y1="230" x2="520" y2="246" stroke="#8a5a18" stroke-width="1.6"/>
+    <polygon points="516,244 520,251 524,244" fill="#8a5a18"/>
+
+    <!-- Output Logits & Verification Status -->
+    <rect x="42" y="252" width="118" height="48" rx="5" fill="#eef6f2" stroke="#245642" stroke-width="1.3"/>
+    <text x="101" y="270" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#245642">logits[0]→验 d_0</text>
+    <text x="101" y="289" text-anchor="middle" font-size="10.5" font-weight="700" fill="#245642">✓ 接受 d_0</text>
+
+    <rect x="176" y="252" width="118" height="48" rx="5" fill="#eef6f2" stroke="#245642" stroke-width="1.3"/>
+    <text x="235" y="270" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#245642">logits[1]→验 d_1</text>
+    <text x="235" y="289" text-anchor="middle" font-size="10.5" font-weight="700" fill="#245642">✓ 接受 d_1</text>
+
+    <rect x="310" y="252" width="118" height="48" rx="5" fill="#fcf3f0" stroke="#8c2d19" stroke-width="1.4"/>
+    <text x="369" y="270" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#8c2d19">logits[2]→验 d_2</text>
+    <text x="369" y="289" text-anchor="middle" font-size="10" font-weight="700" fill="#8c2d19">✗ 拒绝→残差纠错</text>
+
+    <rect x="444" y="252" width="152" height="48" rx="5" fill="#fcf7ee" stroke="#8a5a18" stroke-width="1.2" stroke-dasharray="4,2"/>
+    <text x="520" y="270" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#8a5a18">logits[3]→Bonus</text>
+    <text x="520" y="289" text-anchor="middle" font-size="9.5" fill="#57534e">全通才赚；前拒填 -1</text>
+
+    <line x1="42" y1="316" x2="596" y2="316" stroke="#e4dfd5" stroke-width="1"/>
+
+    <!-- Bottom Sub-Panel: 3-Token Lossless Proof for FR-Spec OOV -->
+    <text x="42" y="340" font-size="14" font-weight="700" fill="#8c2d19">B. 概率拒绝采样与 FR-Spec 词表裁剪（OOV q=0）无损数值证明</text>
+    <text x="42" y="359" font-size="11" fill="#57534e">设词表 3 词：Target p = [0.5, 0.3, 0.2]；草稿裁掉词 3 后 q = [0.6, 0.4, 0.0]</text>
+
+    <!-- Chart 1: Target p vs Draft q -->
+    <rect x="42" y="370" width="174" height="174" rx="6" fill="#faf8f4" stroke="#dcd6ca"/>
+    <text x="129" y="388" text-anchor="middle" font-size="11" font-weight="700" fill="#292524">1. Target p vs Draft q</text>
+    <!-- Baseline -->
+    <line x1="60" y1="498" x2="200" y2="498" stroke="#a8a29e" stroke-width="1"/>
+    <!-- Token 1 bars: p=0.5 (h=65), q=0.6 (h=78) -->
+    <rect x="68" y="433" width="16" height="65" rx="2" fill="#1e4e68"/>
+    <rect x="86" y="420" width="16" height="78" rx="2" fill="#c98d4b"/>
+    <text x="85" y="513" text-anchor="middle" font-size="10" fill="#44403c">词1</text>
+    <text x="76" y="428" text-anchor="middle" font-size="8.5" fill="#1e4e68">.5</text>
+    <text x="94" y="415" text-anchor="middle" font-size="8.5" fill="#8a5a18">.6</text>
+    <!-- Token 2 bars: p=0.3 (h=39), q=0.4 (h=52) -->
+    <rect x="114" y="459" width="16" height="39" rx="2" fill="#1e4e68"/>
+    <rect x="132" y="446" width="16" height="52" rx="2" fill="#c98d4b"/>
+    <text x="131" y="513" text-anchor="middle" font-size="10" fill="#44403c">词2</text>
+    <text x="122" y="454" text-anchor="middle" font-size="8.5" fill="#1e4e68">.3</text>
+    <text x="140" y="441" text-anchor="middle" font-size="8.5" fill="#8a5a18">.4</text>
+    <!-- Token 3 bars: p=0.2 (h=26), q=0.0 (OOV) -->
+    <rect x="160" y="472" width="16" height="26" rx="2" fill="#1e4e68"/>
+    <rect x="178" y="494" width="16" height="4" rx="1" fill="#8c2d19"/>
+    <text x="177" y="513" text-anchor="middle" font-size="10" font-weight="700" fill="#8c2d19">词3(OOV)</text>
+    <text x="168" y="467" text-anchor="middle" font-size="8.5" fill="#1e4e68">.2</text>
+    <text x="186" y="490" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8c2d19">0</text>
+    <!-- Legend -->
+    <rect x="64" y="524" width="10" height="8" fill="#1e4e68"/>
+    <text x="78" y="532" font-size="9.5" fill="#44403c">Target p</text>
+    <rect x="132" y="524" width="10" height="8" fill="#c98d4b"/>
+    <text x="146" y="532" font-size="9.5" fill="#44403c">Draft q</text>
+
+    <!-- Arrow 1->2 -->
+    <line x1="216" y1="457" x2="228" y2="457" stroke="#8a847c" stroke-width="1.6"/>
+    <polygon points="226,453 233,457 226,461" fill="#8a847c"/>
+
+    <!-- Chart 2: Direct Accept + Residual -->
+    <rect x="234" y="370" width="174" height="174" rx="6" fill="#faf8f4" stroke="#dcd6ca"/>
+    <text x="321" y="388" text-anchor="middle" font-size="11" font-weight="700" fill="#292524">2. 接受质量 &amp; 残差分布</text>
+    <text x="246" y="410" font-size="10" fill="#245642" font-weight="700">直接接受 min(p, q)：</text>
+    <text x="246" y="426" font-family="Consolas, monospace" font-size="10" fill="#292524">词1: 0.6×(5/6) = 0.5</text>
+    <text x="246" y="442" font-family="Consolas, monospace" font-size="10" fill="#292524">词2: 0.4×(3/4) = 0.3</text>
+    <text x="246" y="458" font-family="Consolas, monospace" font-size="10" fill="#57534e">总拒绝概率 = 1-0.8 = 0.2</text>
+    <line x1="246" y1="468" x2="396" y2="468" stroke="#dcd6ca"/>
+    <text x="246" y="486" font-size="10" fill="#8c2d19" font-weight="700">残差 norm(max(0, p-q))：</text>
+    <text x="246" y="503" font-family="Consolas, monospace" font-size="10" fill="#292524">max(0,p-q) = [0, 0, 0.2]</text>
+    <text x="246" y="520" font-family="Consolas, monospace" font-size="10.5" font-weight="700" fill="#8c2d19">归一化 = [0, 0, 1.0]</text>
+    <text x="246" y="536" font-size="9.5" fill="#57534e">拒绝时 100% 精准补抽词3</text>
+
+    <!-- Arrow 2->3 -->
+    <line x1="408" y1="457" x2="420" y2="457" stroke="#245642" stroke-width="1.8"/>
+    <polygon points="418,453 425,457 418,461" fill="#245642"/>
+
+    <!-- Chart 3: Exact Target Recovery -->
+    <rect x="426" y="370" width="170" height="174" rx="6" fill="#eef6f2" stroke="#245642" stroke-width="1.3"/>
+    <text x="511" y="388" text-anchor="middle" font-size="11" font-weight="700" fill="#245642">3. 最终输出分布 == p</text>
+    <line x1="444" y1="498" x2="580" y2="498" stroke="#7ea896" stroke-width="1"/>
+    <!-- Token 1 = 0.5 -->
+    <rect x="456" y="433" width="24" height="65" rx="2" fill="#245642"/>
+    <text x="468" y="427" text-anchor="middle" font-size="9.5" font-weight="700" fill="#245642">0.5</text>
+    <text x="468" y="513" text-anchor="middle" font-size="10" fill="#292524">词1</text>
+    <!-- Token 2 = 0.3 -->
+    <rect x="500" y="459" width="24" height="39" rx="2" fill="#245642"/>
+    <text x="512" y="453" text-anchor="middle" font-size="9.5" font-weight="700" fill="#245642">0.3</text>
+    <text x="512" y="513" text-anchor="middle" font-size="10" fill="#292524">词2</text>
+    <!-- Token 3 = 0.2 (recovered!) -->
+    <rect x="544" y="472" width="24" height="26" rx="2" fill="#8c2d19"/>
+    <text x="556" y="466" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8c2d19">0.2</text>
+    <text x="556" y="513" text-anchor="middle" font-size="10" font-weight="700" fill="#8c2d19">词3</text>
+    <text x="511" y="534" text-anchor="middle" font-size="10" font-weight="700" fill="#245642">严格数学无损 ✓</text>
+  </g>
+
+  <!-- ==================== RIGHT PANEL: Roofline & Bandwidth Accounting ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="630" y="92" width="546" height="468" rx="8" fill="#ffffff" stroke="#d8d1c5" stroke-width="1.3"/>
+    <text x="648" y="118" font-size="14" font-weight="700" fill="#8c2d19">C. Roofline 硬件边界：低并发“白嫖算力” vs 高并发“算力饱和退化”</text>
+
+    <!-- Roofline Plot Area -->
+    <rect x="650" y="132" width="506" height="266" rx="6" fill="#faf8f4" stroke="#e4dfd5"/>
+
+    <!-- Shaded zones -->
+    <!-- Memory-bound zone polygon -->
+    <polygon points="704,352 704,352 910,180 910,352" fill="#e8f1f5" opacity="0.7"/>
+    <!-- Compute-bound zone rect -->
+    <rect x="910" y="180" width="224" height="172" fill="#f9eae5" opacity="0.65"/>
+
+    <!-- Axes -->
+    <line x1="704" y1="352" x2="1142" y2="352" stroke="#44403c" stroke-width="1.6"/>
+    <polygon points="1138,348 1146,352 1138,356" fill="#44403c"/>
+    <line x1="704" y1="352" x2="704" y2="148" stroke="#44403c" stroke-width="1.6"/>
+    <polygon points="700,152 704,144 708,152" fill="#44403c"/>
+
+    <!-- Axis Labels -->
+    <text x="712" y="158" font-size="10.5" font-weight="700" fill="#292524">实测算力 (TFLOPS)</text>
+    <text x="1134" y="370" text-anchor="end" font-size="10.5" font-weight="700" fill="#292524">算术强度 AI ≈ BS × (K + 1)</text>
+
+    <!-- Ridge Point dashed line -->
+    <line x1="910" y1="154" x2="910" y2="352" stroke="#8a5a18" stroke-width="1.4" stroke-dasharray="5,4"/>
+    <text x="910" y="148" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8a5a18">硬件拐点 Ridge Point (~164)</text>
+
+    <!-- Zone captions -->
+    <text x="822" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#1e4e68">Memory-Bound（带宽受限）</text>
+    <text x="1026" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#8c2d19">Compute-Bound（算力封顶）</text>
+
+    <!-- Roofline polyline -->
+    <polyline points="704,352 910,180 1134,180" fill="none" stroke="#1c1917" stroke-width="2.6"/>
+    <text x="1032" y="172" text-anchor="middle" font-size="10" font-weight="700" fill="#292524">Tensor Core 峰值算力天花板</text>
+
+    <!-- Point A: BS=1, M=1 -->
+    <circle cx="728" cy="332" r="6" fill="#78716c" stroke="#ffffff" stroke-width="1.5"/>
+    <line x1="728" y1="326" x2="728" y2="278" stroke="#78716c" stroke-width="1.2"/>
+    <rect x="708" y="242" width="98" height="36" rx="4" fill="#ffffff" stroke="#a8a29e"/>
+    <text x="757" y="258" text-anchor="middle" font-size="9.5" font-weight="700" fill="#44403c">BS=1, M=1 (AR)</text>
+    <text x="757" y="272" text-anchor="middle" font-size="8.8" fill="#78716c">读满权重·算力空转</text>
+
+    <!-- Point B: BS=1, K=3..6 (M=4..7) -->
+    <circle cx="834" cy="243" r="7" fill="#245642" stroke="#ffffff" stroke-width="1.5"/>
+    <line x1="834" y1="236" x2="834" y2="210" stroke="#245642" stroke-width="1.4"/>
+    <rect x="716" y="172" width="174" height="38" rx="4" fill="#eef6f2" stroke="#245642" stroke-width="1.2"/>
+    <text x="803" y="188" text-anchor="middle" font-size="10" font-weight="700" fill="#245642">BS=1, K=3→6 (M=4→7)</text>
+    <text x="803" y="202" text-anchor="middle" font-size="9.2" fill="#245642">权重复用，验证近乎免费 ✓</text>
+
+    <!-- Point C: BS=64, K=6 (M=448) -->
+    <circle cx="1072" cy="180" r="7.5" fill="#8c2d19" stroke="#ffffff" stroke-width="1.5"/>
+    <line x1="1072" y1="188" x2="1032" y2="226" stroke="#8c2d19" stroke-width="1.4"/>
+    <rect x="926" y="226" width="218" height="58" rx="5" fill="#fcf3f0" stroke="#8c2d19" stroke-width="1.3"/>
+    <text x="1035" y="244" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8c2d19">BS=64, K=6 (M = 448) 撞天花板！</text>
+    <text x="1035" y="260" text-anchor="middle" font-size="9.5" fill="#292524">AI 暴涨越过拐点，被拒草稿白烧算力</text>
+    <text x="1035" y="275" text-anchor="middle" font-size="9.5" fill="#8c2d19">→ 须降 K / 切 DSpark 或 EAGLE-Harness</text>
+
+    <!-- Bottom Comparison Bars: Empirical Trace Evidence -->
+    <text x="648" y="422" font-size="12.5" font-weight="700" fill="#1e4e68">D. 权重复用实证：lm_head 耗时对比（RTX 4090, 248K 词表）</text>
+
+    <!-- Bar 1: Draft BF16 x3 -->
+    <text x="648" y="447" font-size="11" fill="#292524">MTP 串行 3×M=1 (BF16)</text>
+    <rect x="814" y="434" width="278" height="18" rx="3" fill="#8c2d19"/>
+    <text x="1100" y="447" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#8c2d19">3.19 ms</text>
+
+    <!-- Bar 2: Target BF16 1xM=4 -->
+    <text x="648" y="476" font-size="11" fill="#292524">Target 并行 1×M=4 (BF16)</text>
+    <rect x="814" y="463" width="94" height="18" rx="3" fill="#1e4e68"/>
+    <text x="916" y="476" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#1e4e68">1.08 ms（4倍算量≈1倍耗时）</text>
+
+    <!-- Bar 3: Draft NVFP4 + 128K x3 -->
+    <text x="648" y="505" font-size="11" fill="#292524">Draft NVFP4+128K 3×M=1</text>
+    <rect x="814" y="492" width="44" height="18" rx="3" fill="#245642"/>
+    <text x="866" y="505" font-family="Consolas, monospace" font-size="11" font-weight="700" fill="#245642">0.50 ms (-84.3% 砍字节搬运)</text>
+
+    <rect x="648" y="520" width="508" height="28" rx="4" fill="#f4f0e8" stroke="#dcd6ca"/>
+    <text x="902" y="538" text-anchor="middle" font-size="10.5" fill="#44403c">单步成本判据：T_eff = (T_draft + T_verify + T_overhead) / E[accepted + 1] &lt; T_AR 才加速</text>
+  </g>
+</svg>

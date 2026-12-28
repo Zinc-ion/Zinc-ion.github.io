@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 628" width="1200" height="628">
+  <defs>
+    <linearGradient id="bgPaper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="hdrModelFree" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2c698a"/>
+    </linearGradient>
+    <linearGradient id="hdrDraftModel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2e5f5d"/>
+      <stop offset="100%" stop-color="#3f7c79"/>
+    </linearGradient>
+    <linearGradient id="hdrMultiHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#ab7324"/>
+    </linearGradient>
+    <linearGradient id="hdrFeatureAR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c2d19"/>
+      <stop offset="100%" stop-color="#b03e25"/>
+    </linearGradient>
+    <linearGradient id="hdrDiffusion" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#327559"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1200" height="628" rx="8" fill="url(#bgPaper)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Editorial Header -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">主流投机解码（Speculative Decoding）五大范式演进全景</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">Verify（Target 并行验证）在各流派高度一致；代际演进本质是解决 Draft 的「主模型特征对齐 × 词间条件依赖 × 串行带宽墙 × 高并发适配」</text>
+  <line x1="24" y1="76" x2="1176" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- Left Swimlane Labels -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="20" y="150" width="88" height="136" rx="6" fill="#f1ece3" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="64" y="206" text-anchor="middle" font-size="12.5" font-weight="700" fill="#292524">代表算法</text>
+    <text x="64" y="225" text-anchor="middle" font-size="12.5" font-weight="700" fill="#292524">与演进分支</text>
+    <text x="64" y="246" text-anchor="middle" font-size="10.5" fill="#78716c">Method</text>
+
+    <rect x="20" y="298" width="88" height="122" rx="6" fill="#f1ece3" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="64" y="349" text-anchor="middle" font-size="12.5" font-weight="700" fill="#292524">草稿机制</text>
+    <text x="64" y="368" text-anchor="middle" font-size="12.5" font-weight="700" fill="#292524">与主干信息</text>
+    <text x="64" y="389" text-anchor="middle" font-size="10.5" fill="#78716c">Drafting</text>
+
+    <rect x="20" y="432" width="88" height="96" rx="6" fill="#f1ece3" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="64" y="472" text-anchor="middle" font-size="12.5" font-weight="700" fill="#292524">核心优势</text>
+    <text x="64" y="491" text-anchor="middle" font-size="12.5" font-weight="700" fill="#292524">与残余短板</text>
+    <text x="64" y="511" text-anchor="middle" font-size="10.5" fill="#78716c">Trade-off</text>
+
+    <rect x="20" y="540" width="88" height="66" rx="6" fill="#f1ece3" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="64" y="569" text-anchor="middle" font-size="12.5" font-weight="700" fill="#292524">vLLM V1</text>
+    <text x="64" y="588" text-anchor="middle" font-size="11" fill="#78716c">引擎支持</text>
+  </g>
+
+  <!-- ==================== COL 1: Draft-Model-Free ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="122" y="90" width="198" height="48" rx="6" fill="url(#hdrModelFree)"/>
+    <text x="221" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">1 · 免模型检索 / 自投机</text>
+    <text x="221" y="128" text-anchor="middle" font-size="10.5" fill="#d9eaf3">Draft-Model-Free</text>
+
+    <rect x="122" y="150" width="198" height="136" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <circle cx="136" cy="171" r="3" fill="#1e4e68"/>
+    <text x="145" y="175" font-size="11.5" font-weight="700" fill="#1c1917">N-gram / PLD</text>
+    <text x="145" y="191" font-size="10.5" fill="#57534e">Prompt/历史 KMP 拷贝</text>
+    <circle cx="136" cy="211" r="3" fill="#1e4e68"/>
+    <text x="145" y="215" font-size="11.5" font-weight="700" fill="#1c1917">Suffix Decoding</text>
+    <text x="145" y="231" font-size="10.5" fill="#57534e">跨请求动态后缀树变长猜</text>
+    <circle cx="136" cy="251" r="3" fill="#1e4e68"/>
+    <text x="145" y="255" font-size="11.5" font-weight="700" fill="#1c1917">Lookahead / LayerSkip</text>
+    <text x="145" y="271" font-size="10.5" fill="#57534e">Jacobi 迭代 / 跳过中间层</text>
+
+    <rect x="122" y="298" width="198" height="122" rx="6" fill="#ffffff" stroke="#bfd3df" stroke-width="1.2"/>
+    <text x="134" y="320" font-size="11.5" font-weight="700" fill="#1e4e68">零独立草稿权重</text>
+    <text x="134" y="341" font-size="11" fill="#292524">· CPU 字符串/后缀树匹配</text>
+    <text x="134" y="361" font-size="11" fill="#292524">· 或主模型早退/Jacobi 窗</text>
+    <text x="134" y="381" font-size="11" fill="#57534e">· 信息源：纯离散 token</text>
+    <text x="134" y="401" font-size="11" fill="#57534e">  （LayerSkip 共享层特征）</text>
+
+    <rect x="122" y="432" width="198" height="96" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <text x="134" y="454" font-size="11" font-weight="700" fill="#245642">+ 零显存、零训练、即插即用</text>
+    <text x="134" y="474" font-size="10.5" fill="#44403c">  RAG/代码编辑/摘要极快</text>
+    <text x="134" y="497" font-size="11" font-weight="700" fill="#8c2d19">- 开放创作命中率暴跌</text>
+    <text x="134" y="515" font-size="10.5" fill="#57534e">  强依赖文本重复度</text>
+
+    <rect x="122" y="540" width="198" height="66" rx="6" fill="#ffffff" stroke="#bfd3df" stroke-width="1.2"/>
+    <text x="134" y="563" font-family="Consolas, JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#1e4e68">method: ngram / suffix</text>
+    <text x="134" y="584" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">NgramProposer</text>
+    <text x="134" y="598" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">SuffixDecodingProposer</text>
+  </g>
+
+  <!-- Arrow 1->2 -->
+  <g>
+    <line x1="320" y1="114" x2="332" y2="114" stroke="#8a847c" stroke-width="1.8"/>
+    <polygon points="330,109 338,114 330,119" fill="#8a847c"/>
+  </g>
+
+  <!-- ==================== COL 2: Independent Draft Model ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="338" y="90" width="198" height="48" rx="6" fill="url(#hdrDraftModel)"/>
+    <text x="437" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">2 · 传统独立草稿模型</text>
+    <text x="437" y="128" text-anchor="middle" font-size="10.5" fill="#d4ecea">Independent Draft SD</text>
+
+    <rect x="338" y="150" width="198" height="136" rx="6" fill="#f3f8f7" stroke="#b9d6d3" stroke-width="1.2"/>
+    <circle cx="352" cy="172" r="3" fill="#2e5f5d"/>
+    <text x="361" y="176" font-size="11.5" font-weight="700" fill="#1c1917">Leviathan / Chen (2023)</text>
+    <text x="361" y="193" font-size="10.5" fill="#57534e">投机解码与无损拒绝采样</text>
+    <text x="361" y="208" font-size="10.5" fill="#57534e">开山范式（如 0.5B→32B）</text>
+    <circle cx="352" cy="233" r="3" fill="#2e5f5d"/>
+    <text x="361" y="237" font-size="11.5" font-weight="700" fill="#1c1917">SpecInfer (ASPLOS'24)</text>
+    <text x="361" y="254" font-size="10.5" fill="#57534e">引入草稿树与 Tree-Mask</text>
+    <text x="361" y="269" font-size="10.5" fill="#57534e">多小模型并行提议验证</text>
+
+    <rect x="338" y="298" width="198" height="122" rx="6" fill="#ffffff" stroke="#b9d6d3" stroke-width="1.2"/>
+    <text x="350" y="320" font-size="11.5" font-weight="700" fill="#2e5f5d">独立同族小模型串行 K 步</text>
+    <text x="350" y="341" font-size="11" fill="#292524">· 独立权重 + 独立 KV Cache</text>
+    <text x="350" y="361" font-size="11" fill="#292524">· 仅读取离散 token 序列</text>
+    <text x="350" y="381" font-size="11" fill="#57534e">· 看不到 Target 内部隐状态</text>
+    <text x="350" y="401" font-size="11" fill="#57534e">· 要求 Tokenizer 严格一致</text>
+
+    <rect x="338" y="432" width="198" height="96" rx="6" fill="#f3f8f7" stroke="#b9d6d3" stroke-width="1.2"/>
+    <text x="350" y="454" font-size="11" font-weight="700" fill="#245642">+ 原理清晰、不改主干结构</text>
+    <text x="350" y="474" font-size="10.5" fill="#44403c">  有同系列小模型即可上手</text>
+    <text x="350" y="497" font-size="11" font-weight="700" fill="#8c2d19">- 难配对、部署重、接受率低</text>
+    <text x="350" y="515" font-size="10.5" fill="#57534e">  大小模型“脑回路”易错位</text>
+
+    <rect x="338" y="540" width="198" height="66" rx="6" fill="#ffffff" stroke="#b9d6d3" stroke-width="1.2"/>
+    <text x="350" y="563" font-family="Consolas, JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#2e5f5d">method: draft_model</text>
+    <text x="350" y="584" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">DraftModelProposer</text>
+    <text x="350" y="598" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">DraftModelSpeculator</text>
+  </g>
+
+  <!-- Arrow 2->3 -->
+  <g>
+    <line x1="536" y1="114" x2="548" y2="114" stroke="#8a847c" stroke-width="1.8"/>
+    <polygon points="546,109 554,114 546,119" fill="#8a847c"/>
+  </g>
+
+  <!-- ==================== COL 3: Parallel Multi-Head ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="554" y="90" width="198" height="48" rx="6" fill="url(#hdrMultiHead)"/>
+    <text x="653" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">3 · 多头外挂派</text>
+    <text x="653" y="128" text-anchor="middle" font-size="10.5" fill="#fcecd2">Multi-Head Drafting</text>
+
+    <rect x="554" y="150" width="198" height="136" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <circle cx="568" cy="172" r="3" fill="#8a5a18"/>
+    <text x="577" y="176" font-size="11.5" font-weight="700" fill="#1c1917">Medusa (ICML'24)</text>
+    <text x="577" y="193" font-size="10.5" fill="#57534e">顶层并联 K 个独立 FFN 头</text>
+    <text x="577" y="208" font-size="10.5" fill="#57534e">+ Tree Attention 一次验证</text>
+    <circle cx="568" cy="233" r="3" fill="#8a5a18"/>
+    <text x="577" y="237" font-size="11.5" font-weight="700" fill="#1c1917">Hydra (NeurIPS'24)</text>
+    <text x="577" y="254" font-size="10.5" fill="#57534e">改为顺序依赖头（前头词</text>
+    <text x="577" y="269" font-size="10.5" fill="#57534e">嵌入喂给后头），过渡到 AR</text>
+
+    <rect x="554" y="298" width="198" height="122" rx="6" fill="#ffffff" stroke="#dec296" stroke-width="1.2"/>
+    <text x="566" y="320" font-size="11.5" font-weight="700" fill="#8a5a18">1 次并行吐 K 位置（Medusa）</text>
+    <text x="566" y="341" font-size="11" fill="#292524">· 冻结主干，仅训轻量外挂头</text>
+    <text x="566" y="361" font-size="11" fill="#292524">· 读取 Target 顶层 hidden</text>
+    <text x="566" y="381" font-size="11" fill="#57534e">· 无独立 KV Cache 负担</text>
+    <text x="566" y="401" font-size="11" fill="#8a5a18">· Medusa 各头间零交互</text>
+
+    <rect x="554" y="432" width="198" height="96" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <text x="566" y="454" font-size="11" font-weight="700" fill="#245642">+ 草稿极快、显存开销极小</text>
+    <text x="566" y="474" font-size="10.5" fill="#44403c">  摆脱寻找同族小模型约束</text>
+    <text x="566" y="497" font-size="11" font-weight="700" fill="#8c2d19">- 闭眼盲猜，后位接受率骤降</text>
+    <text x="566" y="515" font-size="10.5" fill="#57534e">  Typical Acceptance 为有损</text>
+
+    <rect x="554" y="540" width="198" height="66" rx="6" fill="#ffffff" stroke="#dec296" stroke-width="1.2"/>
+    <text x="566" y="563" font-family="Consolas, JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#8a5a18">method: medusa</text>
+    <text x="566" y="584" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">MedusaProposer</text>
+    <text x="566" y="598" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">vllm/v1/spec_decode/medusa</text>
+  </g>
+
+  <!-- Arrow 3->4 -->
+  <g>
+    <line x1="752" y1="114" x2="764" y2="114" stroke="#8c2d19" stroke-width="2"/>
+    <polygon points="762,109 770,114 762,119" fill="#8c2d19"/>
+  </g>
+
+  <!-- ==================== COL 4: Feature-Level AR (MAIN PRODUCTION) ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="770" y="90" width="198" height="48" rx="6" fill="url(#hdrFeatureAR)"/>
+    <text x="869" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">4 · 特征级串行自回归</text>
+    <text x="869" y="128" text-anchor="middle" font-size="10.5" fill="#f9ded7">当前生产主力 · Feature AR</text>
+    <!-- Subtle badge -->
+    <rect x="910" y="80" width="54" height="17" rx="8" fill="#fcfbf8" stroke="#8c2d19" stroke-width="1.2"/>
+    <text x="937" y="92" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8c2d19">生产主力</text>
+
+    <rect x="770" y="150" width="198" height="136" rx="6" fill="#fcf3f0" stroke="#dfb8ad" stroke-width="1.4"/>
+    <circle cx="784" cy="171" r="3" fill="#8c2d19"/>
+    <text x="793" y="175" font-size="11.5" font-weight="700" fill="#1c1917">原生 MTP (DS-V3 / Qwen3/4)</text>
+    <text x="793" y="191" font-size="10.5" fill="#57534e">预训练自带 1 层串行滚 K 步</text>
+    <circle cx="784" cy="211" r="3" fill="#8c2d19"/>
+    <text x="793" y="215" font-size="11.5" font-weight="700" fill="#1c1917">EAGLE 1 → 2 → 3</text>
+    <text x="793" y="231" font-size="10.5" fill="#57534e">特征回归→动态树→3层融合+TTT</text>
+    <circle cx="784" cy="251" r="3" fill="#8c2d19"/>
+    <text x="793" y="255" font-size="11.5" font-weight="700" fill="#1c1917">EAGLE-4 / Harness (2026)</text>
+    <text x="793" y="271" font-size="10.5" fill="#57534e">滑动窗口 + 硬件感知树/链切换</text>
+
+    <rect x="770" y="298" width="198" height="122" rx="6" fill="#ffffff" stroke="#dfb8ad" stroke-width="1.4"/>
+    <text x="782" y="320" font-size="11.5" font-weight="700" fill="#8c2d19">1 层轻量头串行滚 K 步</text>
+    <text x="782" y="341" font-size="11" fill="#292524">· 融合主干特征 + 上步 token</text>
+    <text x="782" y="361" font-size="11" fill="#292524">· 共享 embed 与 lm_head</text>
+    <text x="782" y="381" font-size="11" fill="#57534e">· 词间条件依赖完整，准度高</text>
+    <text x="782" y="401" font-size="11" fill="#8c2d19">· 撞 K 次 draft lm_head 带宽</text>
+
+    <rect x="770" y="432" width="198" height="96" rx="6" fill="#fcf3f0" stroke="#dfb8ad" stroke-width="1.4"/>
+    <text x="782" y="454" font-size="11" font-weight="700" fill="#245642">+ 接受率顶尖；MTP 开箱即用</text>
+    <text x="782" y="474" font-size="10.5" fill="#44403c">  EAGLE-3 跨模型通用性极强</text>
+    <text x="782" y="497" font-size="11" font-weight="700" fill="#8c2d19">- 串行滚步延迟随 K 线性涨</text>
+    <text x="782" y="515" font-size="10.5" fill="#57534e">  需量化/词表裁剪压 lm_head</text>
+
+    <rect x="770" y="540" width="198" height="66" rx="6" fill="#ffffff" stroke="#dfb8ad" stroke-width="1.4"/>
+    <text x="782" y="563" font-family="Consolas, JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#8c2d19">method: mtp / eagle / eagle3</text>
+    <text x="782" y="584" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">EagleProposer</text>
+    <text x="782" y="598" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">TargetDependentARSpeculator</text>
+  </g>
+
+  <!-- Arrow 4->5 -->
+  <g>
+    <line x1="968" y1="114" x2="980" y2="114" stroke="#245642" stroke-width="2"/>
+    <polygon points="978,109 986,114 978,119" fill="#245642"/>
+  </g>
+
+  <!-- ==================== COL 5: Block Diffusion & Semi-AR ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="986" y="90" width="192" height="48" rx="6" fill="url(#hdrDiffusion)"/>
+    <text x="1082" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">5 · 块扩散 / 半自回归</text>
+    <text x="1082" y="128" text-anchor="middle" font-size="10.5" fill="#d3ede2">2026 前沿 · Block Parallel</text>
+
+    <rect x="986" y="150" width="192" height="136" rx="6" fill="#f1f7f4" stroke="#b6d4c6" stroke-width="1.2"/>
+    <circle cx="1000" cy="172" r="3" fill="#245642"/>
+    <text x="1009" y="176" font-size="11.5" font-weight="700" fill="#1c1917">DFlash (2026)</text>
+    <text x="1009" y="193" font-size="10.5" fill="#57534e">块扩散草稿 + 非因果双向</text>
+    <text x="1009" y="208" font-size="10.5" fill="#57534e">1 次前向并行出整块(B=16)</text>
+    <circle cx="1000" cy="233" r="3" fill="#245642"/>
+    <text x="1009" y="237" font-size="11.5" font-weight="700" fill="#1c1917">DSpark (北大/DS 2026)</text>
+    <text x="1009" y="254" font-size="10.5" fill="#57534e">并行主干 + 低秩 Markov 头</text>
+    <text x="1009" y="269" font-size="10.5" fill="#57534e">+ 置信度动态裁剪验证长度</text>
+
+    <rect x="986" y="298" width="192" height="122" rx="6" fill="#ffffff" stroke="#b6d4c6" stroke-width="1.2"/>
+    <text x="998" y="320" font-size="11.5" font-weight="700" fill="#245642">打破 K 步串行延迟墙</text>
+    <text x="998" y="341" font-size="11" fill="#292524">· Target 特征注入每层 KV</text>
+    <text x="998" y="361" font-size="11" fill="#292524">· lm_head 合并为 1 次 M=B</text>
+    <text x="998" y="381" font-size="11" fill="#57534e">· DSpark 末端串行补依赖</text>
+    <text x="998" y="401" font-size="11" fill="#245642">· 按置信度与并发动态裁长</text>
+
+    <rect x="986" y="432" width="192" height="96" rx="6" fill="#f1f7f4" stroke="#b6d4c6" stroke-width="1.2"/>
+    <text x="998" y="454" font-size="11" font-weight="700" fill="#245642">+ 极低草稿延迟 + 并发友好</text>
+    <text x="998" y="474" font-size="10.5" fill="#44403c">  外推高并发吞吐 Pareto 前沿</text>
+    <text x="998" y="497" font-size="11" font-weight="700" fill="#8c2d19">- DFlash 存在 Suffix Decay</text>
+    <text x="998" y="515" font-size="10.5" fill="#57534e">  DSpark 引擎变长调度复杂</text>
+
+    <rect x="986" y="540" width="192" height="66" rx="6" fill="#ffffff" stroke="#b6d4c6" stroke-width="1.2"/>
+    <text x="998" y="563" font-family="Consolas, JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#245642">method: dflash</text>
+    <text x="998" y="584" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">DFlashSpeculator</text>
+    <text x="998" y="598" font-family="Consolas, JetBrains Mono, monospace" font-size="10" fill="#57534e">gpu/spec_decode/dflash</text>
+  </g>
+</svg>

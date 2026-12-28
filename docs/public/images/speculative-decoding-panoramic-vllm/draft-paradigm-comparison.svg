@@ -1,0 +1,298 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 668" width="1200" height="668">
+  <defs>
+    <linearGradient id="bgPaper2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="badgeRed" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c2d19"/>
+      <stop offset="100%" stop-color="#b03e25"/>
+    </linearGradient>
+    <linearGradient id="badgeBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2e6f91"/>
+    </linearGradient>
+    <linearGradient id="badgeOchre" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#ab7324"/>
+    </linearGradient>
+    <linearGradient id="badgeGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#327559"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="668" rx="8" fill="url(#bgPaper2)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">四大主流草稿范式内部数据流解剖：MTP · EAGLE-3/4 · DFlash · DSpark</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">核心差异维度：Target 特征注入位置 · Attention Mask 形态 · draft lm_head 访存次数 · 尾部条件依赖与并发自适应控制</text>
+  <line x1="24" y1="76" x2="1176" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- ==================== QUADRANT 1: Native MTP ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="92" width="568" height="272" rx="8" fill="#ffffff" stroke="#dfb8ad" stroke-width="1.4"/>
+    <rect x="24" y="92" width="568" height="36" rx="8" fill="url(#badgeRed)"/>
+    <rect x="24" y="118" width="568" height="10" fill="url(#badgeRed)"/>
+    <text x="40" y="115" font-size="13.5" font-weight="700" fill="#ffffff">① 原生 MTP（DeepSeek-V3 / Qwen3 / Qwen4）：单层权重串行自回归滚 K 步</text>
+
+    <!-- Target hidden source -->
+    <rect x="40" y="144" width="112" height="58" rx="6" fill="#f4f0e8" stroke="#c8c0b2" stroke-width="1.2"/>
+    <text x="96" y="166" text-anchor="middle" font-size="11.5" font-weight="700" fill="#292524">Target 顶层输出</text>
+    <text x="96" y="184" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#8c2d19">h_target + t_last</text>
+
+    <!-- Arrow to Step 1 -->
+    <line x1="152" y1="173" x2="174" y2="173" stroke="#8c2d19" stroke-width="1.8"/>
+    <polygon points="172,168 180,173 172,178" fill="#8c2d19"/>
+
+    <!-- Step 1 -->
+    <rect x="180" y="140" width="118" height="66" rx="6" fill="#fcf3f0" stroke="#8c2d19" stroke-width="1.3"/>
+    <text x="239" y="159" text-anchor="middle" font-size="11" font-weight="700" fill="#8c2d19">同 1 层 MTP · 步 1</text>
+    <text x="239" y="176" text-anchor="middle" font-size="10" fill="#44403c">刷 KV (M=a+1)</text>
+    <rect x="190" y="183" width="98" height="17" rx="3" fill="#8c2d19"/>
+    <text x="239" y="195" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#ffffff">lm_head(M=1)→d1</text>
+
+    <!-- Arrow 1->2 -->
+    <line x1="298" y1="173" x2="316" y2="173" stroke="#8c2d19" stroke-width="1.8"/>
+    <polygon points="314,168 322,173 314,178" fill="#8c2d19"/>
+
+    <!-- Step 2 -->
+    <rect x="322" y="140" width="118" height="66" rx="6" fill="#fcf3f0" stroke="#8c2d19" stroke-width="1.3"/>
+    <text x="381" y="159" text-anchor="middle" font-size="11" font-weight="700" fill="#8c2d19">同 1 层 MTP · 步 2</text>
+    <text x="381" y="176" text-anchor="middle" font-size="10" fill="#44403c">吃 h1 + emb(d1)</text>
+    <rect x="332" y="183" width="98" height="17" rx="3" fill="#8c2d19"/>
+    <text x="381" y="195" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#ffffff">lm_head(M=1)→d2</text>
+
+    <!-- Arrow 2->3 -->
+    <line x1="440" y1="173" x2="458" y2="173" stroke="#8c2d19" stroke-width="1.8"/>
+    <polygon points="456,168 464,173 456,178" fill="#8c2d19"/>
+
+    <!-- Step 3 -->
+    <rect x="464" y="140" width="114" height="66" rx="6" fill="#fcf3f0" stroke="#8c2d19" stroke-width="1.3"/>
+    <text x="521" y="159" text-anchor="middle" font-size="11" font-weight="700" fill="#8c2d19">同 1 层 MTP · 步 K</text>
+    <text x="521" y="176" text-anchor="middle" font-size="10" fill="#44403c">吃 h_{K-1}+d_{K-1}</text>
+    <rect x="472" y="183" width="98" height="17" rx="3" fill="#8c2d19"/>
+    <text x="521" y="195" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" font-weight="700" fill="#ffffff">lm_head(M=1)→dK</text>
+
+    <!-- Bandwidth wall callout box -->
+    <rect x="40" y="220" width="538" height="64" rx="6" fill="#fdf6f4" stroke="#d99a8c" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="54" y="241" font-size="11.5" font-weight="700" fill="#8c2d19">核心硬件账：串行 K 步 = 重复从显存搬运 K 遍完整 lm_head 权重！</text>
+    <text x="54" y="260" font-size="11" fill="#292524">· 每次仅算 [1, H] × [H, V]；如 248K 词表 BF16 权重 1.017 GB，K=3 撞 3 次带宽墙（3.19 ms）</text>
+    <text x="54" y="276" font-size="10.5" fill="#245642">· 优化抓手：W4A16 NVFP4 量化 + 128K 短词表裁剪（3.19 → 0.50 ms），撬动 K=3 扩至 K=6</text>
+
+    <!-- Bottom tags -->
+    <rect x="40" y="296" width="166" height="54" rx="5" fill="#f7f4ee" stroke="#dcd6ca"/>
+    <text x="123" y="317" text-anchor="middle" font-size="11" font-weight="700" fill="#292524">共享权重零蒸馏</text>
+    <text x="123" y="336" text-anchor="middle" font-size="10" fill="#57534e">复用 embed &amp; lm_head</text>
+
+    <rect x="218" y="296" width="174" height="54" rx="5" fill="#f7f4ee" stroke="#dcd6ca"/>
+    <text x="305" y="317" text-anchor="middle" font-size="11" font-weight="700" fill="#292524">Attention 形态</text>
+    <text x="305" y="336" text-anchor="middle" font-size="10" fill="#57534e">标准 Causal 因果掩码</text>
+
+    <rect x="404" y="296" width="174" height="54" rx="5" fill="#f7f4ee" stroke="#dcd6ca"/>
+    <text x="491" y="317" text-anchor="middle" font-size="11" font-weight="700" fill="#292524">串行依赖完备</text>
+    <text x="491" y="336" text-anchor="middle" font-size="10" fill="#57534e">高对齐（代码 K=3 达 ~90%）</text>
+  </g>
+
+  <!-- ==================== QUADRANT 2: EAGLE-3 / EAGLE-4 ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="608" y="92" width="568" height="272" rx="8" fill="#ffffff" stroke="#bfd3df" stroke-width="1.4"/>
+    <rect x="608" y="92" width="568" height="36" rx="8" fill="url(#badgeBlue)"/>
+    <rect x="608" y="118" width="568" height="10" fill="url(#badgeBlue)"/>
+    <text x="624" y="115" font-size="13.5" font-weight="700" fill="#ffffff">② EAGLE-3 / EAGLE-4：三层特征融合 + 动态草稿树 + 硬件感知切换</text>
+
+    <!-- Target 3-layer stack -->
+    <rect x="624" y="142" width="114" height="28" rx="4" fill="#e5eff4" stroke="#1e4e68"/>
+    <text x="681" y="160" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e4e68">低层特征 (句法)</text>
+    <rect x="624" y="176" width="114" height="28" rx="4" fill="#d4e5ef" stroke="#1e4e68"/>
+    <text x="681" y="194" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e4e68">中层特征 (语义)</text>
+    <rect x="624" y="210" width="114" height="28" rx="4" fill="#bfd8e7" stroke="#1e4e68"/>
+    <text x="681" y="228" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e4e68">高层特征 (意图)</text>
+
+    <!-- Fusion polylines -->
+    <polyline points="738,156 756,156 756,190 772,190" fill="none" stroke="#1e4e68" stroke-width="1.6"/>
+    <line x1="738" y1="190" x2="772" y2="190" stroke="#1e4e68" stroke-width="1.6"/>
+    <polyline points="738,224 756,224 756,190 772,190" fill="none" stroke="#1e4e68" stroke-width="1.6"/>
+    <polygon points="770,185 778,190 770,195" fill="#1e4e68"/>
+
+    <!-- FC + Single Normalized Layer -->
+    <rect x="778" y="146" width="132" height="90" rx="6" fill="#f3f7f9" stroke="#1e4e68" stroke-width="1.3"/>
+    <text x="844" y="167" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e4e68">FC 融合 + 单层头</text>
+    <text x="844" y="185" text-anchor="middle" font-size="10" fill="#44403c">+ 移位 emb(t_{i+1})</text>
+    <text x="844" y="202" text-anchor="middle" font-size="10" fill="#44403c">E3: 去回归约束 + TTT</text>
+    <text x="844" y="220" text-anchor="middle" font-size="10" font-weight="700" fill="#1e4e68">E4: 滑动窗口注意力</text>
+
+    <!-- Arrow to Dynamic Draft Tree -->
+    <line x1="910" y1="190" x2="932" y2="190" stroke="#1e4e68" stroke-width="1.8"/>
+    <polygon points="930,185 938,190 930,195" fill="#1e4e68"/>
+
+    <!-- Dynamic Tree Visual -->
+    <rect x="938" y="140" width="222" height="106" rx="6" fill="#f7fafc" stroke="#bfd3df" stroke-width="1.2"/>
+    <text x="1049" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#1e4e68">动态草稿树 (Tree Attention)</text>
+    <!-- Tree nodes & edges -->
+    <line x1="974" y1="196" x2="1024" y2="176" stroke="#1e4e68" stroke-width="1.6"/>
+    <line x1="974" y1="196" x2="1024" y2="218" stroke="#1e4e68" stroke-width="1.6"/>
+    <line x1="1024" y1="176" x2="1084" y2="168" stroke="#1e4e68" stroke-width="1.6"/>
+    <line x1="1024" y1="176" x2="1084" y2="194" stroke="#8a847c" stroke-width="1.2" stroke-dasharray="3,2"/>
+    <line x1="1024" y1="218" x2="1084" y2="226" stroke="#1e4e68" stroke-width="1.6"/>
+    <line x1="1084" y1="168" x2="1136" y2="168" stroke="#245642" stroke-width="2"/>
+    <circle cx="974" cy="196" r="11" fill="#1e4e68"/>
+    <text x="974" y="200" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">root</text>
+    <circle cx="1024" cy="176" r="10" fill="#2c698a"/>
+    <text x="1024" y="180" text-anchor="middle" font-size="9" fill="#ffffff">a1</text>
+    <circle cx="1024" cy="218" r="10" fill="#2c698a"/>
+    <text x="1024" y="222" text-anchor="middle" font-size="9" fill="#ffffff">b1</text>
+    <circle cx="1084" cy="168" r="10" fill="#245642"/>
+    <text x="1084" y="172" text-anchor="middle" font-size="9" fill="#ffffff">a2</text>
+    <circle cx="1084" cy="194" r="9" fill="#e5e0d8" stroke="#a8a29e"/>
+    <text x="1084" y="197" text-anchor="middle" font-size="8.5" fill="#78716c">剪枝</text>
+    <circle cx="1084" cy="226" r="10" fill="#2c698a"/>
+    <text x="1084" y="230" text-anchor="middle" font-size="9" fill="#ffffff">b2</text>
+    <circle cx="1136" cy="168" r="10" fill="#245642"/>
+    <text x="1136" y="172" text-anchor="middle" font-size="9" fill="#ffffff">a3</text>
+
+    <!-- Bottom summary box -->
+    <rect x="624" y="260" width="536" height="90" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.1"/>
+    <text x="638" y="281" font-size="11.5" font-weight="700" fill="#1e4e68">演进要点（EAGLE-1 → 2 → 3 → 4）</text>
+    <text x="638" y="301" font-size="11" fill="#292524">· E1/E2：预测特征平滑于离散词；静态树升级为置信度动态树，高置信深扩、低置信剪枝</text>
+    <text x="638" y="320" font-size="11" fill="#292524">· E3：取消死板特征回归 + 融合低/中/高三层特征 + Training-Time Test 消除训推偏移</text>
+    <text x="638" y="339" font-size="11" fill="#292524">· E4 + Harness：启动测硬件成本，低并发用宽动态树、高并发自动切回紧凑动态链</text>
+  </g>
+
+  <!-- ==================== QUADRANT 3: DFlash ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="380" width="568" height="270" rx="8" fill="#ffffff" stroke="#dec296" stroke-width="1.4"/>
+    <rect x="24" y="380" width="568" height="36" rx="8" fill="url(#badgeOchre)"/>
+    <rect x="24" y="406" width="568" height="10" fill="url(#badgeOchre)"/>
+    <text x="40" y="403" font-size="13.5" font-weight="700" fill="#ffffff">③ DFlash（块扩散 Block Diffusion）：多层 KV 注入 + 单次并行出整块</text>
+
+    <!-- Target multi-layer context -->
+    <rect x="40" y="432" width="126" height="114" rx="6" fill="#fcf7ee" stroke="#8a5a18" stroke-width="1.2"/>
+    <text x="103" y="454" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8a5a18">Target 多层深特征</text>
+    <text x="103" y="474" text-anchor="middle" font-size="10.5" fill="#44403c">跨层提取拼接融合</text>
+    <rect x="52" y="488" width="102" height="46" rx="4" fill="#f5e3c3" stroke="#d4af73"/>
+    <text x="103" y="507" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8a5a18">投影后直接注入</text>
+    <text x="103" y="524" text-anchor="middle" font-size="10" fill="#57534e">草稿每层 KV Cache</text>
+
+    <!-- Multi-layer injection arrows -->
+    <line x1="166" y1="454" x2="196" y2="454" stroke="#8a5a18" stroke-width="1.6"/>
+    <polygon points="194,449 202,454 194,459" fill="#8a5a18"/>
+    <line x1="166" y1="488" x2="196" y2="488" stroke="#8a5a18" stroke-width="1.6"/>
+    <polygon points="194,483 202,488 194,493" fill="#8a5a18"/>
+    <line x1="166" y1="522" x2="196" y2="522" stroke="#8a5a18" stroke-width="1.6"/>
+    <polygon points="194,517 202,522 194,527" fill="#8a5a18"/>
+
+    <!-- Block Diffusion Multi-Layer Stack -->
+    <rect x="202" y="432" width="194" height="114" rx="6" fill="#fffdf9" stroke="#8a5a18" stroke-width="1.3"/>
+    <text x="299" y="451" text-anchor="middle" font-size="11" font-weight="700" fill="#8a5a18">轻量多层块扩散草稿器（1 次前向）</text>
+    <rect x="214" y="460" width="170" height="24" rx="4" fill="#f5e8cf" stroke="#dec296"/>
+    <text x="299" y="476" text-anchor="middle" font-size="10" font-weight="600" fill="#292524">Non-Causal 块内双向注意力</text>
+    <!-- Input mask block tokens -->
+    <text x="299" y="502" text-anchor="middle" font-size="10" fill="#57534e">输入块（一次并行喂入 B 个位置）</text>
+    <rect x="214" y="510" width="38" height="24" rx="3" fill="#292524"/>
+    <text x="233" y="526" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#ffffff">t_last</text>
+    <rect x="256" y="510" width="28" height="24" rx="3" fill="#f5e3c3" stroke="#8a5a18"/>
+    <text x="270" y="526" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#8a5a18">[M]</text>
+    <rect x="288" y="510" width="28" height="24" rx="3" fill="#f5e3c3" stroke="#8a5a18"/>
+    <text x="302" y="526" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#8a5a18">[M]</text>
+    <rect x="320" y="510" width="28" height="24" rx="3" fill="#f5e3c3" stroke="#8a5a18"/>
+    <text x="334" y="526" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#8a5a18">[M]</text>
+    <rect x="352" y="510" width="32" height="24" rx="3" fill="#f5e3c3" stroke="#8a5a18"/>
+    <text x="368" y="526" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#8a5a18">..[M]</text>
+
+    <!-- Arrow to single lm_head -->
+    <line x1="396" y1="489" x2="418" y2="489" stroke="#245642" stroke-width="2"/>
+    <polygon points="416,484 424,489 416,494" fill="#245642"/>
+
+    <!-- Single batched lm_head -->
+    <rect x="424" y="432" width="154" height="114" rx="6" fill="#eef6f2" stroke="#245642" stroke-width="1.4"/>
+    <text x="501" y="454" text-anchor="middle" font-size="11.5" font-weight="700" fill="#245642">仅 1 次 lm_head！</text>
+    <text x="501" y="474" text-anchor="middle" font-family="Consolas, monospace" font-size="10.5" fill="#1c1917">[B, H] × [H, V]</text>
+    <text x="501" y="495" text-anchor="middle" font-size="10.5" fill="#245642">权重只搬 1 遍（权重复用）</text>
+    <rect x="436" y="508" width="130" height="26" rx="4" fill="#245642"/>
+    <text x="501" y="525" text-anchor="middle" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#ffffff">并行产出 d1..dB</text>
+
+    <!-- Suffix decay warning -->
+    <rect x="40" y="560" width="538" height="74" rx="6" fill="#fdf6f4" stroke="#d99a8c" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="54" y="581" font-size="11.5" font-weight="700" fill="#8c2d19">核心短板：Suffix Decay（后缀衰减）与位置衰减损失</text>
+    <text x="54" y="601" font-size="11" fill="#292524">· 并行采样各位置离散词时仍缺少严格顺序联动：块越长，尾部 token 接受率掉得越快</text>
+    <text x="54" y="620" font-size="10.5" fill="#57534e">· 训练期引入指数衰减权重 w_k = exp(-(k-1)/γ) 重压前缀精度，缓解单点失败导致后缀全废</text>
+  </g>
+
+  <!-- ==================== QUADRANT 4: DSpark ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="608" y="380" width="568" height="270" rx="8" fill="#ffffff" stroke="#b6d4c6" stroke-width="1.4"/>
+    <rect x="608" y="380" width="568" height="36" rx="8" fill="url(#badgeGreen)"/>
+    <rect x="608" y="406" width="568" height="10" fill="url(#badgeGreen)"/>
+    <text x="624" y="403" font-size="13.5" font-weight="700" fill="#ffffff">④ DSpark（半自回归 + 置信度动态验证调度）：兼得并行速度与长块高接受率</text>
+
+    <!-- Stage A: Parallel Backbone -->
+    <rect x="624" y="434" width="144" height="108" rx="6" fill="#f1f7f4" stroke="#245642" stroke-width="1.3"/>
+    <text x="696" y="456" text-anchor="middle" font-size="11.5" font-weight="700" fill="#245642">1. Parallel Backbone</text>
+    <text x="696" y="476" text-anchor="middle" font-size="10.5" fill="#44403c">同 DFlash 一次前向</text>
+    <text x="696" y="494" text-anchor="middle" font-size="10.5" fill="#44403c">消化主干隐状态</text>
+    <rect x="636" y="506" width="120" height="24" rx="4" fill="#d9ede3"/>
+    <text x="696" y="522" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#245642">输出块隐状态 H[1..B]</text>
+
+    <!-- Arrow A->B & A->C -->
+    <line x1="768" y1="470" x2="796" y2="470" stroke="#245642" stroke-width="1.8"/>
+    <polygon points="794,465 802,470 794,475" fill="#245642"/>
+    <polyline points="768,516 784,516 784,578 796,578" fill="none" stroke="#8a5a18" stroke-width="1.6"/>
+    <polygon points="794,573 802,578 794,583" fill="#8a5a18"/>
+
+    <!-- Stage B: Low-Rank Markov Head (Top branch) -->
+    <rect x="802" y="434" width="186" height="96" rx="6" fill="#ffffff" stroke="#245642" stroke-width="1.4"/>
+    <text x="895" y="454" text-anchor="middle" font-size="11.5" font-weight="700" fill="#245642">2. 低秩串行 Markov Head</text>
+    <text x="895" y="472" text-anchor="middle" font-size="10" fill="#57534e">极轻量自左向右补足局部转移依赖</text>
+    <!-- Chain d1 -> d2 -> d3 -> dB -->
+    <rect x="814" y="486" width="32" height="26" rx="4" fill="#245642"/>
+    <text x="830" y="503" text-anchor="middle" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#ffffff">d1</text>
+    <line x1="846" y1="499" x2="858" y2="499" stroke="#245642" stroke-width="1.6"/>
+    <polygon points="856,495 862,499 856,503" fill="#245642"/>
+    <rect x="862" y="486" width="32" height="26" rx="4" fill="#245642"/>
+    <text x="878" y="503" text-anchor="middle" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#ffffff">d2</text>
+    <line x1="894" y1="499" x2="906" y2="499" stroke="#245642" stroke-width="1.6"/>
+    <polygon points="904,495 910,499 904,503" fill="#245642"/>
+    <rect x="910" y="486" width="32" height="26" rx="4" fill="#327559"/>
+    <text x="926" y="503" text-anchor="middle" font-family="Consolas, monospace" font-size="10" font-weight="700" fill="#ffffff">d3</text>
+    <line x1="942" y1="499" x2="950" y2="499" stroke="#a8a29e" stroke-width="1.4" stroke-dasharray="2,2"/>
+    <rect x="952" y="486" width="26" height="26" rx="4" fill="#e5e0d8" stroke="#a8a29e"/>
+    <text x="965" y="503" text-anchor="middle" font-family="Consolas, monospace" font-size="9.5" fill="#78716c">dB</text>
+    <text x="895" y="524" text-anchor="middle" font-size="9.5" fill="#245642">治好 Suffix Decay，接近串行接受率</text>
+
+    <!-- Stage C: Confidence Head (Bottom branch) -->
+    <rect x="802" y="544" width="186" height="90" rx="6" fill="#fcf7ee" stroke="#8a5a18" stroke-width="1.3"/>
+    <text x="895" y="562" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8a5a18">3. 置信度预测头</text>
+    <text x="895" y="578" text-anchor="middle" font-size="10" fill="#44403c">预测每位置前缀存活率 c_1..c_B</text>
+    <!-- Mini confidence bars -->
+    <rect x="820" y="588" width="28" height="22" rx="2" fill="#245642"/>
+    <text x="834" y="603" text-anchor="middle" font-size="9" fill="#ffffff">.96</text>
+    <rect x="854" y="591" width="28" height="19" rx="2" fill="#327559"/>
+    <text x="868" y="604" text-anchor="middle" font-size="9" fill="#ffffff">.89</text>
+    <rect x="888" y="595" width="28" height="15" rx="2" fill="#8a5a18"/>
+    <text x="902" y="606" text-anchor="middle" font-size="9" fill="#ffffff">.62</text>
+    <rect x="922" y="600" width="28" height="10" rx="2" fill="#d99a8c"/>
+    <text x="936" y="623" text-anchor="middle" font-size="8.5" fill="#8c2d19">.18 裁掉</text>
+
+    <!-- Converge into Dynamic Scheduler Gate -->
+    <polyline points="988,482 1004,482 1004,520 1018,520" fill="none" stroke="#245642" stroke-width="1.6"/>
+    <polyline points="988,589 1004,589 1004,548 1018,548" fill="none" stroke="#8a5a18" stroke-width="1.6"/>
+    <polygon points="1016,515 1024,520 1016,525" fill="#245642"/>
+    <polygon points="1016,543 1024,548 1016,553" fill="#8a5a18"/>
+
+    <!-- Stage D: Confidence-Scheduled Verification Gate -->
+    <rect x="1024" y="434" width="136" height="200" rx="6" fill="#f4f0e8" stroke="#8c2d19" stroke-width="1.5"/>
+    <text x="1092" y="458" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8c2d19">4. 动态验证调度</text>
+    <text x="1092" y="476" text-anchor="middle" font-size="10" fill="#57534e">Confidence-Scheduled</text>
+    <line x1="1036" y1="488" x2="1148" y2="488" stroke="#d8d1c5"/>
+    <text x="1092" y="509" text-anchor="middle" font-size="10.5" font-weight="700" fill="#245642">低并发 / 高置信</text>
+    <text x="1092" y="526" text-anchor="middle" font-size="10" fill="#44403c">送较长块进 Target</text>
+    <text x="1092" y="542" text-anchor="middle" font-size="10" fill="#44403c">压低单用户 ITL</text>
+    <line x1="1036" y1="554" x2="1148" y2="554" stroke="#d8d1c5" stroke-dasharray="3,2"/>
+    <text x="1092" y="575" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8c2d19">高并发 / 低置信</text>
+    <text x="1092" y="592" text-anchor="middle" font-size="10" fill="#44403c">主动砍掉低置信尾</text>
+    <text x="1092" y="608" text-anchor="middle" font-size="10" fill="#44403c">避免白烧验证算力</text>
+    <text x="1092" y="625" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e4e68">按请求变长验证</text>
+  </g>
+</svg>
