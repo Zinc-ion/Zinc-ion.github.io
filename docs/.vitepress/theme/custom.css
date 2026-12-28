@@ -47,8 +47,13 @@
 
   --paper-rule-strong: #c8c0b2;
   --paper-rule-dotted: #dfd9ce;
+  --paper-sidebar-rule: #d3cbbe;
+  --paper-sidebar-hover: rgba(120, 113, 108, 0.08);
   --paper-link-underline: rgba(140, 45, 25, 0.3);
   --paper-nav-bg: rgba(250, 248, 244, 0.92);
+
+  /* 略微放宽侧栏，减少长中文技术标题折行 */
+  --vp-sidebar-width: 296px;
 }
 
 .dark {
@@ -84,6 +89,8 @@
 
   --paper-rule-strong: #464038;
   --paper-rule-dotted: #2f2b25;
+  --paper-sidebar-rule: #3a342d;
+  --paper-sidebar-hover: rgba(237, 234, 228, 0.06);
   --paper-link-underline: rgba(223, 132, 107, 0.35);
   --paper-nav-bg: rgba(23, 22, 20, 0.92);
 }
@@ -125,9 +132,11 @@
 .VPSidebar {
   background-color: var(--vp-c-bg-alt) !important;
   border-right: 1px solid var(--vp-c-divider);
+  scrollbar-width: thin;
+  scrollbar-color: var(--vp-c-border) transparent;
 }
 
-.VPSidebarItem.level-0 > .item > .text {
+.VPSidebar .VPSidebarItem.level-0 > .item > .text {
   font-family: var(--font-editorial-serif);
   font-size: 13.5px;
   font-weight: 700;
@@ -135,10 +144,78 @@
   color: var(--vp-c-text-1);
 }
 
-.VPSidebarItem.level-1 > .item > .text,
-.VPSidebarItem.level-2 > .item > .text {
-  font-size: 13.2px;
-  line-height: 1.55;
+/* 二级专题标题（如「推理系统与架构」）：与文章条目拉开层级 */
+.VPSidebar .VPSidebarItem.level-1.collapsible {
+  margin-top: 8px;
+}
+
+.VPSidebar .VPSidebarItem.level-1.collapsible > .item > .text {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  padding: 6px 0;
+  color: var(--vp-c-text-1);
+}
+
+/* 专题内文章列表左引导线与缩进 */
+.VPSidebar .nav .VPSidebarItem.level-1 > .items {
+  border-left: 1px solid var(--vp-c-divider);
+  padding-left: 8px;
+  margin-top: 2px;
+  margin-bottom: 8px;
+}
+
+.VPSidebar .VPSidebarItem.level-2 > .item > .indicator {
+  left: -9px;
+  top: 4px;
+  bottom: 4px;
+}
+
+/* 文章链接条目：收紧标题内部行高、拉开条目间距并加虚线分隔 */
+.VPSidebar .VPSidebarItem.level-1.is-link {
+  margin: 0 -8px;
+}
+
+.VPSidebar .VPSidebarItem.level-2.is-link {
+  margin-right: -8px;
+}
+
+.VPSidebar .VPSidebarItem.is-link + .VPSidebarItem.is-link {
+  border-top: 1px dotted var(--paper-sidebar-rule);
+}
+
+.VPSidebar .VPSidebarItem.level-1.is-link > .item,
+.VPSidebar .VPSidebarItem.level-2.is-link > .item {
+  padding: 3px 0;
+}
+
+.VPSidebar .VPSidebarItem.level-1.is-link > .item > .link,
+.VPSidebar .VPSidebarItem.level-2.is-link > .item > .link {
+  padding: 5px 8px;
+  border-radius: 3px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.VPSidebar .VPSidebarItem.level-1.is-link > .item > .link > .text,
+.VPSidebar .VPSidebarItem.level-2.is-link > .item > .link > .text {
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.46;
+  font-weight: 400;
+  color: var(--vp-c-text-2);
+}
+
+.VPSidebar .VPSidebarItem.is-link > .item > .link:hover {
+  background-color: var(--paper-sidebar-hover);
+}
+
+.VPSidebar .VPSidebarItem.is-link.is-active > .item > .link {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.VPSidebar .VPSidebarItem.is-link.is-active > .item > .link > .text {
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
 }
 
 .VPDocAsideOutline .outline-title {
