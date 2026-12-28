@@ -35,7 +35,7 @@ order: 2
 > XMRig（一款开源门罗币挖矿程序）、IRC（Internet Relay Chat，互联网中继聊天，此处用作僵尸网络的命令控制通道）、C2（Command and Control，命令与控制服务器）、pet（VS Code Python 扩展的原生环境定位器 Python Environment Tools）。
 
 
-**---**
+---
 
 
 ### **一、摘要（一句话）**
@@ -44,7 +44,7 @@ order: 2
 课题组共享服务器被植入挖矿木马。木马把矿机可执行文件**伪装命名为 `/usr/share/python`**  ，导致 **VS Code 远程开发的 Python 扩展把它当作 Python 解释器去"执行"**，从而在开启符号索引（`python.analysis.indexing`）时被反复拉起、榨干 256 核 CPU（load average 一度达 **1671**）。表面看是"VS Code 找不到 Python 环境"，实为**开发工具沦为矿机的启动器**——"VS Code 卡顿"与"挖矿木马"是同一个根因。
 
 
-**---**
+---
 
 
 ### **二、初始现象与最初的误判**
@@ -58,7 +58,7 @@ order: 2
 ```
 
 
-每个约 **48.7% CPU、RES \~5GB**、累计 CPU 时间（TIME+）最高达 **70 小时**，`load average: 1671`。用户据此怀疑是"VS Code 找不到 Python 环境导致的死循环"。
+每个约 **48.7% CPU、RES ~5GB**、累计 CPU 时间（TIME+）最高达 **70 小时**，`load average: 1671`。用户据此怀疑是"VS Code 找不到 Python 环境导致的死循环"。
 
 
 **最初判断（部分正确但不完整）：** 第一轮排查聚焦于 VS Code 侧，发现两个真实但**非根本**的问题：
@@ -67,10 +67,10 @@ order: 2
 1. Python 环境定位器 `pet` 在扫描几个 6GB 级 conda 环境（`pinp/cjepa/ad-ai`）时反复 30 秒超时重启；
 2. 用户配置里存在病态项 `python.analysis.packageIndexDepths: [{"name":"","depth":3,"includeAllSymbols":true}]`，会强制 Pylance 深挖所有包的全部符号。
 
-这两点会加剧卡顿，但**无法解释那些 `/usr/share/python` 进程本身 **  。用户随即要求"二次审核"，正是这次复审揭开了真相。
+这两点会加剧卡顿，但 **无法解释那些 `/usr/share/python` 进程本身**。用户随即要求"二次审核"，正是这次复审揭开了真相。
 
 
-**---**
+---
 
 
 ### **三、发现经过：从"VS Code 卡顿"到"挖矿木马"的排查链**
@@ -86,7 +86,7 @@ file /usr/share/python
 # → ELF 64-bit LSB executable, x86-64, 静态链接(statically linked), stripped
 ```
 
-决定性转折：正常的 CPython 解释器是**动态链接**、位于 conda/系统 bin 目录；而这是一个**静态链接、位置异常（/usr/share 下）**的 ELF。**它根本不是 Python。**
+决定性转折：正常的 CPython 解释器是**动态链接**、位于 conda/系统 bin 目录；而这是一个 **静态链接、位置异常（`/usr/share` 下）** 的 ELF。**它根本不是 Python。**
 
 
 **② 查文件属主**
@@ -122,12 +122,9 @@ find / -xdev -uid 1826 2>/dev/null
 **⑤ 阅读套件内的配置与脚本，确认"僵尸网络 + 进程隐藏 + 持久化"**
 
 - `cfg`：IRC 僵尸网络与 C2 配置（见 §四.6）；
-
-\- `run`：`./h64 -s sshd ./run64`——用进程隐藏器把载荷**伪装成 `sshd`** 进程；
-
-\- `cron`：`\* \* \* \* \* (cd /usr/games/.mozilla/.mozilla && ... nohup update ...)`——**每分钟**拉起更新器；
-
-\- `/etc/cron.hourly/0`：`-rwsrwxrwt root:root`（**suid-root + 全局可写**）后门挂载点。
+- `run`：`./h64 -s sshd ./run64`——用进程隐藏器把载荷**伪装成 `sshd`** 进程；
+- `cron`：`* * * * * (cd /usr/games/.mozilla/.mozilla && ... nohup update ...)`——**每分钟**拉起更新器；
+- `/etc/cron.hourly/0`：`-rwsrwxrwt root:root`（**suid-root + 全局可写**）后门挂载点。
 
 
 **⑥ 回到"为什么开索引就爆"——求证 VS Code 与矿机的因果关系**
@@ -139,7 +136,7 @@ grep -rn "usr/share/python" ~/.vscode-server/data/logs/*/exthost*/ms-python.vsco
 拿到 pet 定位器自己的日志（见 §五），**证实是 VS Code 主动执行了这个"假 python"**，从而启动矿机。至此因果闭环完成。
 
 
-**---**
+---
 
 
 ### **四、研判依据：为什么判定为"挖矿木马 + 僵尸网络"**
@@ -149,20 +146,13 @@ grep -rn "usr/share/python" ~/.vscode-server/data/logs/*/exthost*/ms-python.vsco
 
 
 | # | 指标 | 观测事实 | 为何指向恶意/挖矿 |
-|-|-|-|-|
-
+| --- | --- | --- | --- |
 | 1 | **命名与实质矛盾** | 名为 `python`，实为静态链接 ELF，位于 `/usr/share`（该处不应有可执行 python） | 正常 CPython 动态链接、位于 bin 目录；刻意冒名解释器 |
-
 | 2 | **属主伪造** | 属主 uid 1826/gid 1829，系统中无此账户 | 非包管理器/正常安装能产生，典型植入痕迹 |
-
 | 3 | **挖矿算法特征串** | 105 处 `cryptonight/randomx/monerov8/stratum` | 门罗币挖矿算法 + 矿池协议标志，XMRig 家族指纹 |
-
-| 4 | **算力榨取型资源画像** | 每进程 RES \~5GB、CPU \~48.7%、累计达 70h、load 1671 | RandomX 算法需 2GB+ 大页内存/线程，满核持续占用即挖矿 |
-
+| 4 | **算力榨取型资源画像** | 每进程 RES ~5GB、CPU ~48.7%、累计达 70h、load 1671 | RandomX 算法需 2GB+ 大页内存/线程，满核持续占用即挖矿 |
 | 5 | **反取证伪装** | argv 伪装成 VS Code 的 python 探测脚本；进程改名伪装成 `sshd`（`h64 -s sshd`） | 刻意规避人工在 `htop`/`ps` 中的排查 |
-
 | 6 | **远程命令控制基础设施** | `cfg` 含 C2 服务器列表 + IRC bot 字段（`ADMIN`/`CHANNEL`/`NICKNAMES`/`IDENT`） | 不止挖矿，还受远程 IRC 控制 → 僵尸网络（botnet） |
-
 | 7 | **持久化与提权痕迹** | root 属主文件、root crontab 每分钟拉起 `update`、`/etc/cron.hourly/0` 为 suid-root+全局可写 | 攻击者已取得 root，且布置了自恢复与后门 |
 
 
@@ -183,7 +173,7 @@ IDENT vuln        NICKNAMES adm-256        CHANNEL h-jk2s8=        CMDCHAR @
 C2 域名集中在 `*.pci.sh / *.ssh.fail / *.sshd.run`，配合 IRC bot 字段，符合以 SSH 相关命名伪装的挖矿僵尸网络特征。
 
 
-**---**
+---
 
 
 ### **五、感染机制：VS Code 如何成为矿机的"启动器"**
@@ -199,15 +189,14 @@ C2 域名集中在 `*.pci.sh / *.ssh.fail / *.sshd.run`，配合 IRC bot 字段�
 [warn]  [pet] Unknown Python Env "/usr/share/python"
 ```
 
-含义：pet 扫描解释器时发现了名为 `python` 的 `/usr/share/python`，**主动执行它以探测版本**（附带 `import json,sys;print(<guid>)` 探测脚本）。该文件是矿机——一旦被执行即申请 \~5GB 内存开始挖矿且**永不返回**，pet 只收到"无分隔符的空输出"，标记为 "Unknown Python Env"，**但矿机进程已启动**。
+含义：pet 扫描解释器时发现了名为 `python` 的 `/usr/share/python`，**主动执行它以探测版本**（附带 `import json,sys;print(<guid>)` 探测脚本）。该文件是矿机——一旦被执行即申请 ~5GB 内存开始挖矿且**永不返回**，pet 只收到"无分隔符的空输出"，标记为 "Unknown Python Env"，**但矿机进程已启动**。
 
 
 **机制推论（与用户观测完全吻合）：**
 
 - 开启 `indexing:true` → 索引会反复触发环境解析与包枚举 → 每趟都重新执行一次 `/usr/share/python` → 每次新起一个 5GB 矿机且不退出 → 数十个叠加 → 256 核顶满、load 1671；
 - 点击右下角"选择 Python 解释器"同样直接触发 pet 发现→执行；
-
-\- 进程形似 VS Code 的 python 探测，是因为**确实是 VS Code 在执行它、并把探测参数传了进去**。
+- 进程形似 VS Code 的 python 探测，是因为**确实是 VS Code 在执行它、并把探测参数传了进去**。
 
 
 **中和后**（处置后 pet 再次尝试）：
@@ -219,20 +208,18 @@ C2 域名集中在 `*.pci.sh / *.ssh.fail / *.sshd.run`，配合 IRC bot 字段�
 pet 仍会尝试执行，但因文件已被清空并置为不可执行而被拒绝——**既反证了机制成立，也证明处置生效**。
 
 
-**---**
+---
 
 
 ### **六、影响范围与传播入口研判**
 
 
-\- **系统级/root 级失陷（非单用户）：** 存在 root 属主的恶意文件、root 定时任务、suid-root 后门；用户确认其他账户同样出现该现象。
-
-\- **传播入口（推断）：** 曾使用 `ubuntu` 账号经 **Tailscale + 花生壳(Oray) 免费版**做内网穿透；花生壳免费版公网中转 IP 为公开共享，用户曾收到"被欧洲方向流量访问数万次"的告警，即**公网暴露后被扫描/爆破**。该家族典型经 **SSH 爆破**入侵。套件文件时间戳集中在 **2026 年 1 月**，为大致感染时间。
-
-\- **SSH 现状：** `PasswordAuthentication no`、`PubkeyAuthentication yes`、`PermitRootLogin yes`（后者仍有风险）。当前"阿里云跳板 + 密钥 + 反向 SSH"的连接方式本身合理，但**更换连接方式并不能清除已植入的木马**。
+- **系统级/root 级失陷（非单用户）：** 存在 root 属主的恶意文件、root 定时任务、suid-root 后门；用户确认其他账户同样出现该现象。
+- **传播入口（推断）：** 曾使用 `ubuntu` 账号经 **Tailscale + 花生壳(Oray) 免费版**做内网穿透；花生壳免费版公网中转 IP 为公开共享，用户曾收到"被欧洲方向流量访问数万次"的告警，即**公网暴露后被扫描/爆破**。该家族典型经 **SSH 爆破**入侵。套件文件时间戳集中在 **2026 年 1 月**，为大致感染时间。
+- **SSH 现状：** `PasswordAuthentication no`、`PubkeyAuthentication yes`、`PermitRootLogin yes`（后者仍有风险）。当前"阿里云跳板 + 密钥 + 反向 SSH"的连接方式本身合理，但**更换连接方式并不能清除已植入的木马**。
 
 
-**---**
+---
 
 
 ### **七、处置与当前状态**
@@ -243,21 +230,19 @@ pet 仍会尝试执行，但因文件已被清空并置为不可执行而被拒�
 - `/usr/share/python`：已清空为 0 字节、置 root:root、权限 `000`（无法执行）；
 - `/usr/games/.mozilla/`（含套件）：已删除；
 - `/etc/cron.hourly/0`（suid 后门）：已删除；
-- 矿机进程：当前为 0，`load average` 回落至 \~32（256 核下约 12% 利用率，正常）；
+- 矿机进程：当前为 0，`load average` 回落至 ~32（256 核下约 12% 利用率，正常）；
 - VS Code 侧：移除病态 `packageIndexDepths`，`indexing` 已可安全开启。
 
 **遗留待办：**
 
-1. **`\~/.ssh/authorized_keys` 中的 `user@example.com` 公钥仍在**——须确认是否为本人；非本人即免密后门，应删除。
-
-2. **root 级持久化的完整确认**需管理员权限（核对 `sudo crontab -l`、`/var/spool/cron/crontabs/\*`、各用户 `\~/.ssh`、`\~/.config/systemd/user/`、`\~/.bashrc`）。
-
-1. 建议关闭 `PermitRootLogin`，并逐一排查其余 4 名用户账户是否残留同类后门。
+1. **`~/.ssh/authorized_keys` 中的 `user@example.com` 公钥仍在**——须确认是否为本人；非本人即免密后门，应删除。
+2. **root 级持久化的完整确认**需管理员权限（核对 `sudo crontab -l`、`/var/spool/cron/crontabs/*`、各用户 `~/.ssh`、`~/.config/systemd/user/`、`~/.bashrc`）。
+3. 建议关闭 `PermitRootLogin`，并逐一排查其余 4 名用户账户是否残留同类后门。
 
 **终局建议：** 对已发生 root 级失陷的共享服务器，最稳妥的做法是**备份数据 → 重装系统 → 轮换全部用户密码与 SSH 密钥 → 收敛公网暴露（弃用花生壳免费版）**。上述在线清除为应急手段，不能保证攻击者未留其它后门（改动过的 PAM/SSH、内核模块、其它隐藏任务等，非 root 视角无法穷尽）。
 
 
-**---**
+---
 
 
 ### **八、可复用的"挖矿木马"研判清单（方法论）**
@@ -274,12 +259,12 @@ pet 仍会尝试执行，但因文件已被清空并置为不可执行而被拒�
 
 4. **顺属主/时间戳扩线**：`find / -xdev -uid <可疑uid>`、按 mtime 找同批文件，常能一次性挖出整套工具包。
 
-5. **查持久化**：用户与 root 的 `crontab`、`/etc/cron.\*`、`systemd` 用户/系统单元、shell rc、`authorized_keys`；留意 **suid-root + 全局可写**的异常权限文件。
+5. **查持久化**：用户与 root 的 `crontab`、`/etc/cron.*`、`systemd` 用户/系统单元、shell rc、`authorized_keys`；留意 **suid-root + 全局可写**的异常权限文件。
 
 6. **警惕"开发工具当启动器"**：矿机冒名 `python/node/bash` 等，会被 IDE/语言服务器/CI 反复执行；进程的父进程链（`/proc/<pid>/status` 的 `PPid`）能定位真正的拉起者。
 
 
-**---**
+---
 
 
 ### **附录：关键证据命令与输出**
@@ -360,10 +345,10 @@ $ stat -c '%A %U:%G' /etc/cron.hourly/0  → -rwsrwxrwt root:root
 - 如果实验需要联网，可以暂时保留出站连接，但必须接受 C2 和数据泄露风险。
 - 可在上游 DNS 或防火墙阻断：
 
-  - time.justnames.in
-  - \*.pci.sh
-  - \*.ssh.fail
-  - \*.sshd.run
+  - `time.justnames.in`
+  - `*.pci.sh`
+  - `*.ssh.fail`
+  - `*.sshd.run`
 
 只封锁这些域名并不等于安全，因为攻击者可以更换域名或直接使用 IP。
 
@@ -387,8 +372,9 @@ whoami
 
 最后必须输出：
 
-
-    root
+```text
+root
+```
 
 
 这说明以后即使禁止 root 直接 SSH，你仍然可以使用：
@@ -475,8 +461,9 @@ chmod 000 准确文件路径
 
 不要使用：
 
-
-    pkill -f /usr/share/python
+```bash
+pkill -f /usr/share/python
+```
 
 
 它可能匹配检查命令或 shell 本身。
@@ -811,14 +798,12 @@ fi
 
 预期：
 
-
-    permitrootlogin no
-
-    passwordauthentication no
-
-    kbdinteractiveauthentication no
-
-    permitemptypasswords no
+```text
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+permitemptypasswords no
+```
 
 
 随后新开第三个窗口：
@@ -881,10 +866,10 @@ PermitRootLogin prohibit-password 允许 root 使用 SSH 公钥，但仍禁止 r
 
 不要使用下面的组合：
 
-
-    PermitRootLogin yes
-
-    PasswordAuthentication yes
+```text
+PermitRootLogin yes
+PasswordAuthentication yes
+```
 
 
 它通常会同时恢复 root 和其他用户的 SSH 密码登录，风险很高。
@@ -936,11 +921,11 @@ fi
 
 之后可以重新连接 VS Code。暂时继续保留：
 
+```json
+"python.analysis.indexing": false
+```
 
-    "python.analysis.indexing": false
-
-
-PET 即使再次尝试 /usr/share/python，也只会立即得到权限错误，不会启动矿机。
+PET 即使再次尝试 `/usr/share/python`，也只会立即得到权限错误，不会启动矿机。
 
 
 ### **14. 从干净电脑吊销高风险凭据**
@@ -974,7 +959,7 @@ PET 即使再次尝试 /usr/share/python，也只会立即得到权限错误，�
 - 尽量不处理特别敏感或尚未公开的数据。
 - 容器、Conda 和普通用户权限不能抵御宿主机 root。
 - 每天检查 CPU、网络连接、cron、systemd 和已知 IOC 路径。
-- 不要删除 /root/emergency-quarantine-\*，直到最终重装完成。
+- 不要删除 `/root/emergency-quarantine-*`，直到最终重装完成。
 
 ### **16. 每日快速检查**
 

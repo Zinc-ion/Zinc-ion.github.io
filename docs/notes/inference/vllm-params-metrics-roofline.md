@@ -18,9 +18,12 @@ order: 3
 
 ### 请求长度与调度
 
-
-> *(原飞书内嵌表格略)*
-
+| 参数 | 含义 | 天数项目实测案例说明 |
+| --- | --- | --- |
+| `--max-model-len` | 单条序列允许的最大上下文长度（输入和已生成输出合计） | `131072`。例如输入占了 16,384 个 token，后续生成的 token 也计入同一个长度上限 |
+| `--max-num-batched-tokens` | 整个批在一个调度步里最多处理多少个新 token 位置，Prefill 和 Decode 共用预算 | 命令省略了它，启动日志显示 `2048`。历史 KV 即使很长，也不会重复计入这个预算 |
+| `--max-num-seqs` | 一个调度步最多处理多少条序列 | 启动日志显示 `256`。实际每步能调度多少，还取决于 token 预算、等待请求数和可用 KV 空间 |
+| `--enable-chunked-prefill` | 允许把长 prompt 分成多步处理，每一步消耗当步的 token 预算 | 这次默认开启，因此 `max-model-len=131072` 和每步预算 `2048` 可以同时成立 |
 
 这里的 **2048、256 和默认开启**来自天数卡 MiniCPM5-2B 实测启动日志；换版本、设备或运行方式时，应以对应实例的启动日志为准。
 
@@ -28,13 +31,36 @@ order: 3
 
 ### 模型加载与服务入口
 
+| 参数或配置 | 含义 | 项目示例 |
+| --- | --- | --- |
+| `vllm serve <模型路径或模型 ID>` | 指定实际加载哪份模型 | `<MODEL_DIR>/MiniCPM5-2B`，指向服务器上的模型目录 |
+| `--served-model-name` | 指定 API 对客户端暴露的模型名 | 设置为 `minicpm` 后，客户端请求体写 `"model": "minicpm"` |
+| `--host`、`--port` | 指定服务监听的地址和端口 | 示例监听 `<PORT>`；`--host 127.0.0.1` 仅监听本机回环，`0.0.0.0` 监听所有 IPv4 网卡 |
+| `--dtype` | 指定模型权重和主要计算使用的数据类型（如 `bfloat16`、`float16`、`auto`） | 实测模型使用 BF16；部分算子的内部累加可采用更高精度 |
+| `VLLM_PLUGINS=fl` | 环境变量，让 vLLM 加载名为 `fl` 的插件 | 通过 `export` 注入，由插件注册天数平台和对应的后端选择逻辑 |
+
 参数的通用定义见 [vLLM CLI 文档](https://docs.vllm.ai/en/stable/cli/serve/)，天数插件入口和模型精度配置见 [天数 BI-V150 推理优化全记录](/notes/profiling/flagos-minicpm5-deep-dive)。
 
 ### 显存与 KV Cache
 
+| 参数 | 含义 | 容易混淆的地方 |
+| --- | --- | --- |
+| `--gpu-memory-utilization` | 给当前 vLLM 实例规划的每卡显存预算比例 | `0.85` 在 32 GiB 卡上对应约 27.2 GiB 的实例预算；权重和运行时开销也占其中空间，剩余部分才用于 KV Cache（注意它不是 GPU 计算利用率） |
+| `--kv-cache-dtype` | 指定 KV Cache 的存储类型 | 与模型 `--dtype` 分开配置；相同序列长度下，单元素字节数直接影响缓存容量，可用类型取决于后端 |
+| `--block-size` | 指定一个 KV Cache 块能容纳多少个 token 位置 | 常见为每块 16 token；调度预算按本步处理的 token 数计，缓存分配则按块计 |
+| `--enable-prefix-caching` | 允许请求复用已缓存的相同前缀 KV，命中时减少重复 Prefill | 天数日志显示默认开启；实际节省多少计算取决于请求间可复用前缀比例 |
+
 工程排障中常遇到：“显存还有空闲，为什么请求仍在排队？”此时需同时排查**当步 token 预算**与 **KV 块是否充足**（参考 [vLLM 缓存参数](https://docs.vllm.ai/en/stable/configuration/engine_args/#cacheconfig)）。实际压测中就出现过连续 248 步打满 2048 token 预算、但仍有空闲 KV 块的情况。
 
 ### 执行模式与多卡并行
+
+| 参数 | 含义 | 记忆要点 |
+| --- | --- | --- |
+| `--compilation-config` | 配置编译和 CUDA Graph 等执行策略 | 天数场景指定 `{"cudagraph_mode":"FULL_DECODE_ONLY"}`，符合条件的纯 Decode 批走完整图回放（Prefill 仍照常执行） |
+| `--enforce-eager` | 强制使用 eager 模式，关闭 CUDA Graph 回放 | 常用于问题定位；会改变实际执行路径，做性能对照时必须显式记录 |
+| `--tensor-parallel-size` / `-tp` | 张量并行度，同一层的张量运算拆给多张卡共同完成 | TP 看层内，例如 `-tp 2` 表示一个 TP 组有两张卡 |
+| `--pipeline-parallel-size` / `-pp` | 流水线并行度，把模型按层划成多个阶段 | PP 看层间，例如两个阶段分别负责前后两部分层 |
+| `--data-parallel-size` / `-dp` | 数据并行度，使用多个模型副本分担请求 | DP 看副本数，多个副本各自处理不同请求 |
 
 天数单卡场景采用 `FULL_DECODE_ONLY` CUDA Graph 模式（通用配置见 [vLLM 引擎与并行配置](https://docs.vllm.ai/en/stable/configuration/engine_args/)）。
 
@@ -75,9 +101,12 @@ $$ \mathrm{ITL}_{i,j}=t_{i,j}-t_{i,j-1}$$
 
 严格说，这里测量的是**流式输出间隔**：一次输出可能包含多个 Token，此时 ITL 不等于模型内部逐 Token 的生成时间，也不等于纯 GPU Decode 耗时。([raw.githubusercontent.com](https://raw.githubusercontent.com/vllm-project/vllm/v0.11.0/vllm/benchmarks/lib/endpoint_request_func.py))
 
-
-> *(原飞书内嵌表格略)*
-
+| 对比项 | TPOT | ITL |
+| --- | --- | --- |
+| 统计样本 | 每个请求的平均耗时 | 每次输出间隔 |
+| P99 含义 | 请求平均耗时的第 99 百分位 | 输出间隔的第 99 百分位 |
+| 主要用途 | 评估请求整体输出速度 | 评估输出抖动、卡顿 |
+| 局限 | 会掩盖请求内部的停顿 | 受流式输出打包方式影响 |
 
 - TPOT 是一个请求在 Decode 阶段的平均速度；
 - ITL 保留了 token 间隔的分布，更适合观察流式输出抖动。
@@ -90,10 +119,10 @@ E2E=TTFT+TPOT×(输出 Token 数−1)
 
 这个公式非常实用——它告诉你：短输出场景 TTFT 主导，长输出场景 TPOT 主导。优化时要看清自己的业务落在哪一侧。
 
-代入两个场景对比（设 TTFT =500 ms=500 ms、TPOT =40 ms=40 ms）：
+代入两个场景对比（设 $\text{TTFT} = 500\text{ ms}$、$\text{TPOT} = 40\text{ ms}$）：
 
-- 短输出（生成 20 Token）：E2E=500+40×19=1260 msE2E=500+40×19=1260 ms，其中 TTFT 占约 40%40%——首字慢用户就先炸了。
-- 长输出（生成 800 Token）：E2E=500+40×799≈32460 msE2E=500+40×799≈32460 ms，TTFT 只占约 1.5%1.5%——这时候优化 TPOT 才是正事。
+- 短输出（生成 20 Token）：$\text{E2E} = 500 + 40 \times 19 = 1260\text{ ms}$，其中 TTFT 占约 40%——首字慢用户就先炸了。
+- 长输出（生成 800 Token）：$\text{E2E} = 500 + 40 \times 799 \approx 32460\text{ ms}$，TTFT 只占约 1.5%——这时候优化 TPOT 才是正事。
 
 同一套系统，业务形态不同，优化重心天差地别。这也是为什么”先测清楚自己的输入输出长度分布，再谈优化”是铁律。
 
@@ -134,12 +163,12 @@ E2E=TTFT+TPOT×(输出 Token 数−1)
 
 TPS计算示意
 
-- [QPM](https://zhida.zhihu.com/search?content_id=267603145&content_type=Article&match_order=1&q=QPM&zhida_source=entity)(Queries Per Minute): 每分钟处理的请求的数量。
-- TP90(Top Percentile): 至少有90%或者99%的请求满足该条件，类似指标还有TP50、TP99。
-- [RPS](https://zhida.zhihu.com/search?content_id=267603145&content_type=Article&match_order=1&q=RPS&zhida_source=entity)(Requests per Second): 每秒请求数，用于控制测试时的请求注入速率，也是吞吐量测试的重要参考指标，单位req/s。
-- [Ramp Up](https://zhida.zhihu.com/search?content_id=267603145&content_type=Article&match_order=1&q=Ramp+Up&zhida_source=entity): 爬坡测试，在修改RPS来测试服务性能。
-- [SLO](https://zhida.zhihu.com/search?content_id=267603145&content_type=Article&match_order=1&q=SLO&zhida_source=entity)(Service Level Objective)：服务质量目标,是确保为客户提供优质服务的关键。例如过去一段时间内请求是否都满足TP99，TPS=20tok/s。
-- [MFU](https://zhida.zhihu.com/search?content_id=267603145&content_type=Article&match_order=1&q=MFU&zhida_source=entity)(Model Flops Utilization)：是衡量模型对GPU算力资源使用效率的一个指标([28])。
+- **QPM** (Queries Per Minute): 每分钟处理的请求的数量。
+- **TP90** (Top Percentile): 至少有 90% 或者 99% 的请求满足该条件，类似指标还有 TP50、TP99。
+- **RPS** (Requests per Second): 每秒请求数，用于控制测试时的请求注入速率，也是吞吐量测试的重要参考指标，单位 req/s。
+- **Ramp Up**: 爬坡测试，通过逐步调整 RPS 来测试服务性能。
+- **SLO** (Service Level Objective)：服务质量目标，是确保为客户提供优质服务的关键。例如过去一段时间内请求是否都满足 TP99，TPS=20 tok/s。
+- **MFU** (Model Flops Utilization)：衡量模型对 GPU 算力资源使用效率的指标。
 
 
 ### 吞吐类指标
@@ -307,9 +336,19 @@ JIT 编译、CUDA Graph 捕获、缓存冷热、GPU 降频和后台任务都可�
 
 #### 最后给一张速查表
 
-
-> *(原飞书内嵌表格略)*
-
+| 指标 | 它回答的问题 | 方向 |
+| --- | --- | --- |
+| TTFT | 用户多久看到第一个 token？ | 越低越好 |
+| TPOT | 开始回答后，每个 token 生成多快？ | 越低越好 |
+| ITL | 流式输出是否平滑？ | 越低、越稳定越好 |
+| E2E | 完整请求多久结束？ | 越低越好 |
+| Request Throughput | 每秒完成多少请求？ | 越高越好 |
+| Output Throughput | 每秒生成多少输出 token？ | 越高越好 |
+| Total Token Throughput | 每秒处理多少输入和输出 token？ | 越高越好，但要拆分解释 |
+| Goodput | 每秒有多少请求满足 SLA？ | 越高越好 |
+| 成功率 | 请求是否可靠完成？ | 越高越好 |
+| `output tok/s/GPU` | 单张 GPU 的输出产能如何？ | 越高越好，但要结合延迟 |
+| `GPU-hours/百万 token` | 生产一百万输出 token 的 GPU 时间成本 | 越低越好 |
 
 如果只想记住最核心的一点：
 
@@ -325,9 +364,14 @@ JIT 编译、CUDA Graph 捕获、缓存冷热、GPU 降频和后台任务都可�
 1. **先校正横纵轴**  
 容易混淆两个单位相同但含义不同的量：**工作负载的算术强度（Operational / Arithmetic Intensity）** 与 **硬件拐点（Ridge Point，即峰值算力 / 峰值带宽）**。两者单位都是 $\mathrm{FLOPs/Byte}$，但**横轴是前者，后者只是横轴上的一个分界点**（参考 [JAX Scaling Book · Roofline](https://jax-ml.github.io/scaling-book/roofline/)）。
 
+| 量 | 定义 | 含义 |
+| --- | --- | --- |
+| 算法的算术强度（Arithmetic Intensity）$I$ | 总计算量 $F$ / 总搬运字节数 $Q$ | 每搬运 1 字节，对应多少次浮点运算 |
+| 硬件的临界强度 $I_*$ | 峰值算力 $C$ / 峰值带宽 $B$ | 屋顶拐点的横坐标 |
+
 纵轴是计算吞吐量，单位为 **$\mathrm{FLOPs/s}$，不是计算总量 $\mathrm{FLOPs}$**。实测性能表现为坐标上的离散点，而屋顶曲线刻画对应算术强度下的理论上限。
 
-1. **为什么先上升，再变平？**  
+2. **为什么先上升，再变平？**  
 用一台**假想机器**来算，数字只用于说明：
 
 - 峰值带宽 $B=10\ \mathrm{Byte/s}$。
@@ -353,9 +397,9 @@ $$10\times5=50\ \mathrm{FLOPs/s}$$
 
 数据供应理论上能支持 $10\times20=200$ 次运算/秒，但机器最多算 100 次，因此只能取 100。
 
-此后再增大 $I$，也突破不了计算能力上限，这就是计算受限（Compute-bound）的水平段。(github.com)
+此后再增大 $I$，也突破不了计算能力上限，这就是计算受限（Compute-bound）的水平段。
 
-1. **把刚才的逻辑画出来**  
+3. **把刚才的逻辑画出来**  
 由上述假设直接计算：
 
 ```Plain Text
@@ -413,7 +457,7 @@ $$BI_*=C \quad\Rightarrow\quad I_*=\frac{C}{B}=\frac{100}{10}=10\ \mathrm{FLOPs/
 
 ##### 核心算术强度公式（BF16 下分子分母的 `2` 刚好约掉）
 
-$$\mathbf{\text{AI}_{\text{BF16} } = \frac{2MNK}{2(MK + KN + MN)} = \frac{1}{\frac{1}{M} + \frac{1}{N} + \frac{1}{K} }}$$
+$$\mathbf{\text{AI}_{\text{BF16} } = \frac{2MNK}{2(MK + KN + MN)} = \frac{1}{\frac{1}{M} + \frac{1}{N} + \frac{1}{K} } }$$
 
 > 当 $N, K$ 都很大时，$\text{AI}_{\text{BF16} } \approx \mathbf{M}$：
 > 

@@ -23,7 +23,7 @@ order: 4
 
 ---
 
-## 大 Host / 系统层模块的职责边界
+## 六大 Host / 系统层模块的职责边界
 
 | **阶段 / 瓶颈归属** | **对应 Skill** | **解决的核心问题** | **一句话核心原则** |
 |-|-|-|-|
@@ -31,7 +31,7 @@ order: 4
 | **请求期 Python 热路径** | `host-overhead-optimization` | `line_profiler` 逐行下钻削减请求准备、调度、协调 CPU 开销 | 真值指标是服务吞吐（req/s），不是单函数耗时 |
 | **主机内存与异步传输** | `host-memory-management` | pinned memory 驻留、CUDA 跨流同步三义务、CUDA Graph 边界、Python 3.13 GIL | GPU stream wait 不拦 CPU 写；`record_stream` 不建数据依赖 |
 | **OS 放置与洁净环境** | `os-process-placement` | NUMA/CPU 绑核、线程环境变量、设备残留清理、环境 ERROR/WARNING 预检 | 亲和性变更 = 实验契约变更，必须重新定标 |
-| **Linux 控制面配额隔离** | `cgroup-resource-controls` | cgroup v2 `cpu.max`/`weight`、`cpuset`、\`memory.high | max |
+| **Linux 控制面配额隔离** | `cgroup-resource-controls` | cgroup v2 `cpu.max`/`weight`、`cpuset`、`memory.high`/`max`、`io.max` | 扩容不是效率；PSI 压力计数器本身不是应用瓶颈的因果证明 |
 | **存储 I/O 测量与归因** | `storage-io-measurement` | `fio`/`iostat`/`pidstat` 负载匹配、缓存账本、伪饱和剔除、两层证据隔离 | 合成带宽 ≠ 应用就绪速度；单看 `%util`/`%iowait` 不能定存储瓶颈 |
 
 ---
@@ -125,7 +125,7 @@ order: 4
 
 ### 其他关键主机内存陷阱
 
-- **Pinned Host Memory 缓存驻留**：PyTorch 通过 `cudaHostAlloc` / `cudaHostRegister` 锁页；离开 Python 作用域的 pinned 缓冲会进事件队列或缓存池，**不会立即归还 OS 物理内存**；`torch.cuda.empty_cache()`**不是**通用主机池刷新手段。
+- **Pinned Host Memory 缓存驻留**：PyTorch 通过 `cudaHostAlloc` / `cudaHostRegister` 锁页；离开 Python 作用域的 pinned 缓冲会进事件队列或缓存池，**不会立即归还 OS 物理内存**；`torch.cuda.empty_cache()` **不是**通用主机池刷新手段。
 - **CUDA Graph 边界**：图捕获要求地址稳定、长生命周期 I/O 且**捕获期间严禁任何 CPU/GPU 同步**——因此含 CPU `event.synchronize()` 或逐次分配的 eager 复用槽（`PinnedTransferSlot`）**不能**直接拿去捕获 CUDA Graph。
 - **CPython 3.13 Free-Threading GIL**：不能凭 Python 3.13 版本号断定无 GIL——不兼容的 C 扩展会在 `import` 后静默重开 GIL！必须在 **import 全部应用依赖之后**用 `sys._is_gil_enabled()` 运行时检测。
 
@@ -156,7 +156,7 @@ order: 4
 | **CPU** | 对比 **`cpu.stat`** 与 **`cpu.stat.local`** + PSI | `cpu.stat` 不含祖先限流，`.local` 可能包含——**二者差值即祖先限流**；本组限流查 `cpu.max`，兄弟抢占查 `cpu.weight`（仅重分配份额不增总算力） |
 | **Cpuset** | 对比请求值 `cpuset.cpus/mems` 与 **`.effective`** | 二者不一致说明祖先或热插拔静默改写了放置；修改 `cpuset.mems` 会触发昂贵且不完整的页迁移 |
 | **Memory** | `memory.pressure` (PSI) + `memory.events` vs `.local` | **`memory.high` 触发回收/限流而不 OOM**；`memory.max` 触发 OOM；**`memory.low` 仅尽力保护而非硬保证** |
-| **IO** | 先确认是**块设备支撑（block-backed）**流量 | `io.max` 限 BPS/IOPS；权重依赖 `iocost`/`BFQ`；buffered-write 记账依赖文件系统且**共享 inode 归因存在缺陷** |
+| **IO** | 先确认是 **块设备支撑（block-backed）** 流量 | `io.max` 限 BPS/IOPS；权重依赖 `iocost`/`BFQ`；buffered-write 记账依赖文件系统且**共享 inode 归因存在缺陷** |
 
 ---
 

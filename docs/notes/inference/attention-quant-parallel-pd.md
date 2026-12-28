@@ -15,13 +15,15 @@ order: 5
 
 ## Attention backend 
 
-https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/part3/%E7%AC%AC1%E7%AB%A0\_%E6%B3%A8%E6%84%8F%E5%8A%9B%E5%90%8E%E7%AB%AF.md
+参考课程：[Zero-to-SGLang · 第1章 注意力后端](https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/part3/%E7%AC%AC1%E7%AB%A0_%E6%B3%A8%E6%84%8F%E5%8A%9B%E5%90%8E%E7%AB%AF.md)
 
 首先区分3个概念
 
-
-> *(原飞书内嵌表格略)*
-
+| 概念 | 回答的问题 | 例子 |
+| --- | --- | --- |
+| Attention 机制 | 模型采用怎样的注意力结构？ | MHA、GQA、MLA |
+| Attention kernel | 一段具体的 GPU 程序怎样执行计算？ | 分块矩阵乘法、融合 Softmax、分段读取 KV |
+| Attention backend | 推理引擎怎样准备输入，并调用适合当前阶段的 kernel？ | SGLang 的 FlashInfer、Triton、FA3 后端 |
 
 **backend 是模型执行与具体计算实现之间的一层适配**。对于固定的模型结构，切换兼容的后端通常是在改变执行方式，模型本身的 Attention 结构和训练参数不会随之改变。
 
@@ -49,9 +51,10 @@ https://github.com/datawhalechina/zero-to-sglang/blob/main/course-material/ch/pa
 
 计算强度就是说明当前算法每搬运一个byte需要进行多少float的运算，纵轴是总性能上限能达到多少flops，但是应该显存带宽是一定的，所以当计算强度小时，在该算法总带宽下带来的计算次数不足以达到硬件上限，就是那条斜线，此时是显存带宽受限；当某个计算强度很大的算法，当前的显存带宽所带来的计算次数超过了硬件上限时，就是那条横线，此时就是计算受限；这也分别代表了decode阶段和prefill阶段，因为一个串行一个并行，decode天然计算强度低
 
-
-> *(原飞书内嵌表格略)*
-
+| 阶段 | 单个请求本轮的 Query 数量 | Attention 优化重点 |
+| --- | --- | --- |
+| Prefill | 通常较多，也可能按 chunk 分批执行 | 常见瓶颈为 compute-bound（计算受限）；复用片上数据，减少中间矩阵读写 |
+| Decode | 普通自回归生成通常为 1 | 常见瓶颈为 memory-bound（显存带宽受限）；高效读取历史 KV，降低小任务的调度开销 |
 
 这里描述的是常见瓶颈。实际瓶颈还取决于 Query 数量、上下文长度、batch 大小、GPU 和后端实现，需要通过测量确认。
 
@@ -116,12 +119,9 @@ Attention 的计算会用到 GPU 的显存带宽、片上存储和矩阵计算�
 ![图 8](/images/attention-quant-parallel-pd/img-8.png)
 
 - **FlashAttention-1** 是外层遍历 KV、内层遍历 Q（会导致中间输出 `O` 反复读写 HBM）；
-- **FlashAttention-2** 才改成你说的**外层并行 Q 块、内层遍历 KV 块**，`Q` 和 `acc` 全程驻留片上，只在最后写一次 `O`。
+- **FlashAttention-2** 改为**外层并行 Q 块、内层遍历 KV 块**，`Q` 和 `acc` 全程驻留片上，只在最后写一次 `O`。
 
-
-所以技术交流时这样说最稳：
-
-> “vLLM v1 的 Triton Attention 底层内核（`kernel_unified_attention`）在 Prefill 时采用的是 FlashAttention-2 式的组织方式：**外层按 Q 块和 KV head 做 GPU 线程块并行，内层 `for` 循环按 `TILE_SIZE` 分块流式遍历 Paged KV Cache 并做 online softmax**。我们 `prefill_tile.py` 没改它的数学和调度器，就是把外层每个线程块吃的 `BLOCK_M`（对应 `BLOCK_Q`）和内层每趟读的 `TILE_SIZE` 调大了。”
+> 工程对照：vLLM v1 的 Triton Attention 底层内核（`kernel_unified_attention`）在 Prefill 阶段即采用 FlashAttention-2 式的组织方式——**外层按 Q 块和 KV head 做 GPU 线程块并行，内层 `for` 循环按 `TILE_SIZE` 分块流式遍历 Paged KV Cache 并做 online softmax**。在 `prefill_tile.py` 调优时并未改动数学逻辑与调度器，而是增大外层线程块处理的 `BLOCK_M`（对应 `BLOCK_Q`）与内层每趟读取的 `TILE_SIZE`。
 
 ---
 
@@ -183,9 +183,12 @@ FlashMLA 面向 Multi-head Latent Attention。这里需要先区分两件事：M
 
 #### 4.6 放在一起比较
 
-
-> *(原飞书内嵌表格略)*
-
+| 后端 | 主要思路 | 优势 | 主要取舍 |
+| --- | --- | --- | --- |
+| FlashInfer | 面向变长请求和分页 KV，先组织任务再执行适合的 kernel | 推理服务适配较完整，覆盖多种执行路径 | 元数据与计划有开销，依赖和功能支持需匹配 |
+| Triton | 用 GPU 编译器表达分块、融合及分段 Attention | 易于阅读、调整和扩展 | 性能依赖编译与调优，首次编译有成本 |
+| FA3 | 分块 Attention 加上 Hopper 异步流水线 | 支持场景下能充分使用硬件能力 | 硬件及计算形状限制较强 |
+| FlashMLA | 围绕 MLA latent 缓存布局组织读取、计算与调度 | 适配 MLA 特有的计算与存储方式 | 适用模型和缓存格式受限，Prefill 与 Decode 路径可能不同 |
 
 理解这张表时，可以先问自己：当前需要解决的是服务输入组织、kernel 开发、硬件利用率，还是 MLA 专用计算？四种后端的出发点不同，因此不适合脱离场景排出一个固定名次。
 
@@ -200,11 +203,11 @@ FlashMLA 面向 Multi-head Latent Attention。这里需要先区分两件事：M
 
 在安装了对应依赖、硬件与模型兼容的环境中，可以通过以下方式指定后端：
 
+```bash
 python3 -m sglang.launch_server \
-
   --model-path Qwen/Qwen3-0.6B \
-
   --attention-backend flashinfer
+```
 
 SGLang 还提供 `--prefill-attention-backend` 和 `--decode-attention-backend`，允许兼容的实现分别负责两个阶段。这样可以利用不同 kernel 的优势，但也需要满足共享 KV 布局及功能支持要求，不能随意拼接任意后端。
 
@@ -228,14 +231,23 @@ SGLang 还提供 `--prefill-attention-backend` 和 `--decode-attention-backend`�
 
 W x_1 A x_2：代表权重用x_1 bit存储，激活值用x_2 bit存储
 
-
-> *(原飞书内嵌表格略)*
-
+| 格式 | 每个数占用 | 最多能表示的值 | $\pi$ 被记成 | 误差 |
+| --- | --- | --- | --- | --- |
+| FP32 | 32 位（4 字节） | 约 43 亿个 | 3.1415927 | 小于 0.0000001 |
+| FP16 | 16 位（2 字节） | 65,536 个 | 3.140625 | 约 0.001 |
+| FP8（E4M3） | 8 位（1 字节） | 256 个 | 3.25 | 约 0.11 |
+| FP4（E2M1） | 4 位（半字节） | 16 个 | 3 | 约 0.14 |
 
 量化保留模型结构，只改变数值表示。权重、激活和 KV Cache 可以分别选择精度，组合起来就是不同的量化方案，也就是混合精度。方案名常用 W、A 记号：W 指权重（weight），A 指激活（activation），后面的数字是位数。例如 W4A16 是权重 4 位、激活 16 位，W8A8 是两者都用 8 位。常见方案如下：
 
-
-> *(原飞书内嵌表格略)*
+| 方案 | 权重 / 激活 | 常见标签 | 含义 |
+| --- | --- | --- | --- |
+| W4A16 | INT4 / BF16 | `-AWQ`、`-GPTQ-Int4` | 只量化权重，计算前反量化回 BF16；省显存和权重读取，精度最稳 |
+| W8A8-FP8 | FP8 / FP8 | `-FP8`、`-FP8-dynamic` | 权重和激活都量化，直接用 FP8 Tensor Core 做矩阵乘（Ada / Hopper / Blackwell） |
+| W8A8-INT8 | INT8 / INT8 | `-W8A8` | 同上，改用 INT8 Tensor Core，适合不支持 FP8 的 GPU |
+| NVFP4 | FP4 / FP4 | `-NVFP4` | W4A4，Blackwell 原生支持；更早的 GPU 上 SGLang 退回 W4A16 计算 |
+| MXFP4 | FP4 / 视实现而定 | `mxfp4` | 另一种 4 位浮点格式，gpt-oss 的 MoE 专家权重使用它 |
+| FP8 KV Cache | — | `--kv-cache-dtype fp8_e4m3` | KV Cache 的精度不在 W/A 记号里，要单独指定 |
 
 
 #### 浮点、整数与缩放系数
@@ -247,9 +259,9 @@ W x_1 A x_2：代表权重用x_1 bit存储，激活值用x_2 bit存储
 
 整数格式（INT8、INT4）的刻度则是均匀的，但它本身表示不了 0.3 这样的小数。量化时需要配一个缩放系数 scale。在不带零点偏移的情况下，可以写成：
 
-x≈q×s
+$$x \approx q \times s$$
 
-其中 q 是存下来的整数，$s$ 是 scale。例如，$s = 0.5$ 时，INT4 的 −8 到 7 就对应 −4.0 到 3.5，相邻刻度相差 0.5。scale 通常用较高精度保存，由一组数共享。
+其中 $q$ 是存下来的整数，$s$ 是 scale。例如，$s = 0.5$ 时，INT4 的 −8 到 7 就对应 −4.0 到 3.5，相邻刻度相差 0.5。scale 通常用较高精度保存，由一组数共享。
 
 FP8、FP4 的表示范围也有限，因此同样常配 scale，将一组数缩放到可表示的范围内。
 
@@ -265,9 +277,12 @@ FP8、FP4 的表示范围也有限，因此同样常配 scale，将一组数缩�
 
 实际下载的量化 checkpoint 往往比这个估算更大。以 Qwen3-8B 为例，它约有 8.19B 参数，Hugging Face 上四个版本的 safetensors 文件总大小如下：
 
-
-> *(原飞书内嵌表格略)*
-
+| 版本 | Hugging Face 仓库 | 按位宽估算 | 实际大小 |
+| --- | --- | --- | --- |
+| BF16 | `Qwen/Qwen3-8B` | 16.4 GB | 16.38 GB |
+| FP8 | `Qwen/Qwen3-8B-FP8` | 8.2 GB | 9.44 GB |
+| INT4（AWQ） | `Qwen/Qwen3-8B-AWQ` | 4.1 GB | 6.10 GB |
+| NVFP4 | `nvidia/Qwen3-8B-NVFP4` | 4.1 GB | 6.40 GB |
 
 多出来的空间主要用在两处。首先，embedding 和输出层 lm_head 保留了 16 位，合计约 12.4 亿参数，占约 2.49 GB。
 
@@ -277,7 +292,7 @@ FP8、FP4 的表示范围也有限，因此同样常配 scale，将一组数缩�
 
 ![图 15](/images/attention-quant-parallel-pd/img-15.png)
 
-**输入变长后，量化带来的加速逐渐缩小**。FP8 从 1.84 倍降到 1.19 倍，AWQ-INT4 从 1.76 倍降到 1.02 倍，几乎追平 BF16。这是**因为输入越长，Prefill 和长 KV 序列上的 Attention 占用的时间越多，权重读取的占比随之下降。**Prefill 更受计算吞吐限制：W4A16 只减少了权重读取，矩阵乘仍是 BF16，收益很小；**FP8 连激活也进行了量化，可以用 FP8 Tensor Core 加速矩阵乘，因此还能保留一部分加速。**
+**输入变长后，量化带来的加速逐渐缩小**。FP8 从 1.84 倍降到 1.19 倍，AWQ-INT4 从 1.76 倍降到 1.02 倍，几乎追平 BF16。这是 **因为输入越长，Prefill 和长 KV 序列上的 Attention 占用的时间越多，权重读取的占比随之下降。** Prefill 更受计算吞吐限制：W4A16 只减少了权重读取，矩阵乘仍是 BF16，收益很小；**FP8 连激活也进行了量化，可以用 FP8 Tensor Core 加速矩阵乘，因此还能保留一部分加速。**
 
 
 ### 代价：用精度换吞吐
@@ -302,9 +317,12 @@ FP8、FP4 的表示范围也有限，因此同样常配 scale，将一组数缩�
 
 Qwen 官方在 [Qwen3-8B-AWQ](https://huggingface.co/Qwen/Qwen3-8B-AWQ) 和 [Qwen3-32B-AWQ](https://huggingface.co/Qwen/Qwen3-32B-AWQ) 的模型页上公布了 BF16 与 AWQ-INT4 的评测对比。下表摘录了部分结果，括号内是量化后的分数变化：
 
-
-> *(原飞书内嵌表格略)*
-
+| 模型与模式 | LiveBench | GPQA | MMLU-Redux | AIME24 |
+| --- | --- | --- | --- | --- |
+| Qwen3-8B，思考模式 | 67.1 → 65.5（−1.6） | 62.0 → 59.0（−3.0） | 87.5 → 86.4（−1.1） | 76.0 → 71.3（−4.7） |
+| Qwen3-8B，非思考模式 | 53.5 → 48.9（−4.6） | 39.3 → 35.9（−3.4） | 79.5 → 79.1（−0.4） | — |
+| Qwen3-32B，思考模式 | 74.9 → 73.1（−1.8） | 68.4 → 69.0（+0.6） | 90.9 → 90.8（−0.1） | 81.4 → 79.4（−2.0） |
+| Qwen3-32B，非思考模式 | 59.8 → 59.8（0） | 54.6 → 53.1（−1.5） | 85.7 → 85.6（−0.1） | — |
 
 Qwen3-8B 在 MMLU-Redux 上最多下降 1.1 分，思考模式下的 AIME24 则下降了 4.7 分。两个评测放在一起，可以看到量化对不同任务的影响程度。在这组结果里，8B 模型的降幅也普遍大于 32B 模型。
 
@@ -312,9 +330,11 @@ Qwen3-8B 在 MMLU-Redux 上最多下降 1.1 分，思考模式下的 AIME24 则�
 
 KV Cache 量化也需要覆盖不同难度的任务。SGLang 文档给出的 GPT-OSS-120B 评测中，不同评测集上的变化相差很大：
 
-
-> *(原飞书内嵌表格略)*
-
+| 评测集 | KV Cache BF16 | KV Cache FP8 E4M3 | KV Cache FP4 E2M1 |
+| --- | --- | --- | --- |
+| GSM8K | 0.9161 | 0.9163 | 0.9152 |
+| AIME25 | 0.7533 | 0.7667 | 0.3533 |
+| GPQA Diamond | 0.5081 | 0.5434 | 0.3202 |
 
 GSM8K 上，FP4 KV Cache 与 BF16 的得分几乎一样；AIME25 上却从约 0.75 降到了约 0.35。同一份文档中的 Qwen3-235B-A22B、DeepSeek-R1-0528，AIME25 降幅约为两成。因此，评测需要覆盖准备部署的模型，以及实际使用中的任务难度和输出长度，才能看清这一方案在目标场景下的表现。
 
@@ -332,9 +352,12 @@ GSM8K 上，FP4 KV Cache 与 BF16 的得分几乎一样；AIME25 上却从约 0.
 
 从模型名找到量化标签后，打开 `config.json` 中的 `quantization_config`，或单独的量化配置文件，可以进一步确认格式和分组方式。配置里常见的 group size、dynamic / static、per-tensor / per-channel / per-token，说的都是 scale 怎么分配：多少个数共享一个，运行时现算还是离线定好，按整个张量还是按通道、按 token 共享。
 
-
-> *(原飞书内嵌表格略)*
-
+| 模型 | 名字说明了什么 | 配置文件里还能看到什么 |
+| --- | --- | --- |
+| `Qwen/Qwen3-8B-AWQ` | AWQ 方法产出的 INT4 权重，即 W4A16 | `bits: 4`、`group_size: 128`、`zero_point: true` |
+| `Qwen/Qwen3-8B-FP8` | FP8 权重 | `fmt: e4m3`、`weight_block_size: [128, 128]`、`activation_scheme: dynamic`，即激活也在运行时量化为 FP8 |
+| `nvidia/Qwen3-8B-NVFP4` | NVFP4，即 W4A4 | 写在 `hf_quant_config.json`：`group_size: 16`、`kv_cache_quant_algo: FP8`，KV Cache 也是 FP8 |
+| `openai/gpt-oss-120b` | 名字里没有量化后缀 | `quant_method: mxfp4`，但 Attention、router、embedding 和 `lm_head` 不量化，只有 MoE 专家权重是 MXFP4 |
 
 名字只是线索，配置文件才是依据。
 
@@ -342,12 +365,14 @@ GSM8K 上，FP4 KV Cache 与 BF16 的得分几乎一样；AIME25 上却从约 0.
 
 预量化模型直接指定路径，SGLang 会读取配置选择实现，不要再加 `--quantization`；AWQ 在兼容的 GPU 上还会自动切到更快的 `awq_marlin`。`--quantization fp8` 用于把 BF16 权重在线转成 FP8，适合快速试验。KV Cache 的精度用 `--kv-cache-dtype` 单独指定：
 
-\# 预量化模型  
-python3 -m sglang.launch_server --model-path Qwen/Qwen3-8B-AWQ  
-\# 在线量化为 FP8  
-python3 -m sglang.launch_server --model-path Qwen/Qwen3-8B --quantization fp8  
-\# 权重不变，只把 KV Cache 设为 FP8  
+```bash
+# 预量化模型
+python3 -m sglang.launch_server --model-path Qwen/Qwen3-8B-AWQ
+# 在线量化为 FP8
+python3 -m sglang.launch_server --model-path Qwen/Qwen3-8B --quantization fp8
+# 权重不变，只把 KV Cache 设为 FP8
 python3 -m sglang.launch_server --model-path Qwen/Qwen3-8B --kv-cache-dtype fp8_e4m3
+```
 
 支持的方法、硬件和参数见[量化官方文档](https://docs.sglang.io/docs/advanced_features/quantization)和 [KV Cache 量化文档](https://docs.sglang.io/docs/advanced_features/quantized_kv_cache)；源码中，所有量化方法登记在 [`layers/quantization/init.py`](https://github.com/sgl-project/sglang/blob/75878f27c88c2ffd296425d94226d0dc9bd42518/python/sglang/srt/layers/quantization/__init__.py)。
 
@@ -375,7 +400,7 @@ TP 的矩阵乘法：每张 GPU 只计算一部分结果，再通过 All-Reduce 
 
 能否继续节省 KV 显存，取决于模型结构和具体实现。GQA 在 KV head 足够时仍然可以切分，MLA 也可以采用其他并行方案；但仅仅增大 TP，未必能让每张卡少存一些 KV。SGLang 的 [DP Attention 文档](https://docs.sglang.io/docs/advanced_features/dp_dpa_smg_guide)介绍了 MLA 缓存重复的问题，以及按请求分配 Attention 的思路。
 
-[https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-2-GQA%E4%B8%8EMLA%E7%BC%93%E5%AD%98%E5%85%B1%E4%BA%AB%E5%8F%8ATP%E5%88%87%E5%88%86.png](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-2-GQA%E4%B8%8EMLA%E7%BC%93%E5%AD%98%E5%85%B1%E4%BA%AB%E5%8F%8ATP%E5%88%87%E5%88%86.png)
+> 参考图示：[GQA 与 MLA 缓存共享及 TP 切分（zero-to-sglang）](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-2-GQA%E4%B8%8EMLA%E7%BC%93%E5%AD%98%E5%85%B1%E4%BA%AB%E5%8F%8ATP%E5%88%87%E5%88%86.png)
 
 *图 2. 同一请求、同一长度下，增加 GPU 不一定减少单卡 KV。示例采用按 head 切分的 GQA 和复制缓存的 MLA；结构参考* [*GQA*](https://arxiv.org/abs/2305.13245) *与* [*MLA*](https://arxiv.org/html/2405.04434v5#S2.SS1)*。*
 
@@ -390,9 +415,12 @@ TP 的矩阵乘法：每张 GPU 只计算一部分结果，再通过 All-Reduce 
 
 假设有 4 张 GPU，要处理请求 A、B、C、D。为了看清 KV 的变化，先假设每张卡都能独立完成 Attention，而原来的 TP 方案会在每张卡上保存这四个请求的完整缓存。改用 DP Attention 后，可以这样分配：
 
-
-> *(原飞书内嵌表格略)*
-
+| GPU | 原先复制 KV 的 TP 方案 | 改用 DP Attention |
+| --- | --- | --- |
+| GPU 0 | 保存 A、B、C、D 的 KV | 负责 A 的 Attention，保存 A 的 KV |
+| GPU 1 | 保存 A、B、C、D 的 KV | 负责 B 的 Attention，保存 B 的 KV |
+| GPU 2 | 保存 A、B、C、D 的 KV | 负责 C 的 Attention，保存 C 的 KV |
+| GPU 3 | 保存 A、B、C、D 的 KV | 负责 D 的 Attention，保存 D 的 KV |
 
 这样，请求 A 的 Attention 一直由 GPU 0 计算，历史 KV 也留在 GPU 0，其他三张卡不再需要保存 A 的缓存。B、C、D 同理，原来重复保存 KV 的显存就空了出来。SGLang 的 [v0.4 发布文章](https://www.lmsys.org/blog/2024-12-04-sglang-v0-4/)介绍了这一设计。
 
@@ -430,9 +458,12 @@ Attention 算完后，token 还要经过 FFN 或 MoE。这些部分可以继续�
 
 假设把 8 个专家平均放到 4 张卡上，每张卡保存两个专家：
 
-
-> *(原飞书内嵌表格略)*
-
+| GPU | 保存的专家 |
+| --- | --- |
+| GPU 0 | E0、E1 |
+| GPU 1 | E2、E3 |
+| GPU 2 | E4、E5 |
+| GPU 3 | E6、E7 |
 
 现在，GPU 0 上的一个 token 被 router 分配给 E2 和 E7。这两个专家都在别的卡上，因此需要完成以下步骤：
 
@@ -440,7 +471,7 @@ Attention 算完后，token 还要经过 FFN 或 MoE。这些部分可以继续�
 2. 专家计算：GPU 1 用 E2 计算，GPU 3 用 E7 计算。
 3. 合并（combine）：将两个专家的结果送回 GPU 0，按路由权重合并，得到这个 token 的输出。
 
-[https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-4-EP%E5%88%86%E5%8F%91%E8%AE%A1%E7%AE%97%E4%B8%8E%E5%90%88%E5%B9%B6.png](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-4-EP%E5%88%86%E5%8F%91%E8%AE%A1%E7%AE%97%E4%B8%8E%E5%90%88%E5%B9%B6.png)
+> 参考图示：[EP 分发、计算与合并（zero-to-sglang）](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-4-EP%E5%88%86%E5%8F%91%E8%AE%A1%E7%AE%97%E4%B8%8E%E5%90%88%E5%B9%B6.png)
 
 *图 4. 一次 token 路由：分发激活、执行选中的专家、返回并合并结果。*
 
@@ -474,7 +505,7 @@ Attention 算完后，token 还要经过 FFN 或 MoE。这些部分可以继续�
 
 下面把一批请求分成 A、B、C、D 四个 micro-batch，假设每个阶段处理一份都需要一个时间片，暂不计通信时间：
 
-[https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-5-PP%E5%B1%82%E5%88%92%E5%88%86%E4%B8%8E%E6%B5%81%E6%B0%B4%E7%BA%BF%E6%B0%94%E6%B3%A1.png](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-5-PP%E5%B1%82%E5%88%92%E5%88%86%E4%B8%8E%E6%B5%81%E6%B0%B4%E7%BA%BF%E6%B0%94%E6%B3%A1.png)
+> 参考图示：[PP 层划分与流水线气泡（zero-to-sglang）](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/4-5-PP%E5%B1%82%E5%88%92%E5%88%86%E4%B8%8E%E6%B5%81%E6%B0%B4%E7%BA%BF%E6%B0%94%E6%B3%A1.png)
 
 *图 5. 按层划分模型，再让不同请求组成的微批次交错前进；时间与通信条件均为教学假设。*
 
@@ -495,9 +526,12 @@ PP 能把大模型分段放到更多设备上；请求足够多时，还可以�
 
 前面介绍的几种方式，分配到 GPU 上的对象各不相同：
 
-
-> *(原飞书内嵌表格略)*
-
+| 方式 | 按什么分工 | 主要解决什么问题 | 主要代价 |
+| --- | --- | --- | --- |
+| TP：张量并行 | 同一层的权重与计算维度 | 分摊单层权重和矩阵计算 | 层内频繁通信；切分过细会影响计算效率 |
+| DP Attention：注意力数据并行 | 不同请求的 Attention 与 KV | 减少可避免的 KV 副本，让各组处理不同请求 | Attention 权重副本、请求负载均衡，以及与后续层的数据交换 |
+| EP：专家并行 | MoE 的不同专家 | 分摊专家权重，让专家计算分布到多卡 | token 分发与回收通信、专家负载不均 |
+| PP：流水线并行 | 连续的模型层 | 把整模型按阶段部署到更多设备 | 阶段间传输、流水线气泡与阶段负载不均 |
 
 实际部署时，可以先用 PP 把模型分成几个 stage，再在每个 stage 内安排 Attention 和 MoE：Attention 按请求分配，MoE 按专家分配，部分计算还可以继续使用 TP。计算总卡数时，要先明确每种并行方式使用哪些 GPU；同一组卡可以在 Attention 和 MoE 中承担不同分工，不能直接把所有并行度相乘。
 
@@ -552,7 +586,7 @@ PP 能把大模型分段放到更多设备上；请求足够多时，还可以�
 2. 传输 KV：D 准备好接收空间，P 将所需 KV、首个 token 和请求信息交给 D。
 3. Decode：D 使用收到的 KV 和首个 token，计算出第二个 token，然后逐步生成剩余回答。
 
-[https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-2-%E8%AF%B7%E6%B1%82%E7%BB%8F%E8%BF%87P%E4%B8%8ED.png](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-2-%E8%AF%B7%E6%B1%82%E7%BB%8F%E8%BF%87P%E4%B8%8ED.png)
+> 参考图示：[请求经过 P 与 D 的完整路径（zero-to-sglang）](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-2-%E8%AF%B7%E6%B1%82%E7%BB%8F%E8%BF%87P%E4%B8%8ED.png)
 
 *图 2. P 算好输入的 KV 和首个 token，D 接收后继续生成。两端各自运行完整模型。*
 
@@ -572,11 +606,11 @@ PP 能把大模型分段放到更多设备上；请求足够多时，还可以�
 
 假设一条请求需要传输 1GiB KV，可以用数据量除以有效带宽，粗略估算传输时间：
 
-Ttransfer≈StransferBeffective
+$$T_{\text{transfer}} \approx \frac{S_{\text{transfer}}}{B_{\text{effective}}}$$
 
 有效带宽为 20GiB/s 时，搬完约需 50ms；降到 5GiB/s，就约需 200ms。在 D 拿到所需 KV 之前，这条请求还不能继续生成后续 token。
 
-[https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-3-KV%E4%BC%A0%E8%BE%93%E9%87%8F%E4%B8%8E%E5%B8%A6%E5%AE%BD.png](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-3-KV%E4%BC%A0%E8%BE%93%E9%87%8F%E4%B8%8E%E5%B8%A6%E5%AE%BD.png)
+> 参考图示：[KV 传输量与带宽关系（zero-to-sglang）](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-3-KV%E4%BC%A0%E8%BE%93%E9%87%8F%E4%B8%8E%E5%B8%A6%E5%AE%BD.png)
 
 *图 3. 同样传输 1GiB KV，有效带宽相差四倍，传输时间也相差四倍。数字为教学假设，未计入排队等开销。*
 
@@ -602,9 +636,11 @@ Ttransfer≈StransferBeffective
 
 可以用三种常见的请求来理解：
 
-
-> *(原飞书内嵌表格略)*
-
+| 场景 | 主要问题 | PD 分离能做什么 |
+| --- | --- | --- |
+| 长文档问答 | 新文档的 Prefill 影响已有回答的输出 | 将输入处理放到 P，让 D 继续生成；需要留意长文档 KV 的传输量 |
+| 长回答生成 | 请求长时间留在 Decode，D 越来越忙 | 给 D 分配更多资源，P 使用较少资源处理输入 |
+| 少量短问短答 | GPU 原本就没有太多工作 | 分离的收益可能很小，还会增加一次 KV 传输 |
 
 因此，持续有请求进入、两阶段工作量差异明显的服务，更值得尝试 PD 分离。如果请求很少，一边的 GPU 空闲，另一边却在排队，分开反而可能降低设备利用率。
 
@@ -612,9 +648,10 @@ Ttransfer≈StransferBeffective
 
 SGLang 团队在 [2025 年 5 月的大规模部署文章](https://www.lmsys.org/blog/2025-05-05-large-scale-ep/)中报告了 DeepSeek-V3 的以下结果。每个节点有 8 张 H100，节点之间使用 InfiniBand：
 
-
-> *(原飞书内嵌表格略)*
-
+| 测试阶段 | 测试配置 | 每节点吞吐 |
+| --- | --- | --- |
+| Prefill | 4 个节点，EP32，输入长度 2K | 54,543 input token/s |
+| Decode | 9 个节点，EP72，输入长度 2K | 22,282 output token/s |
 
 两阶段是分别测试的，测试时假设另一端有足够资源。原文中，Decode 相对 TP16 基线最高提高约 5.2 倍，但这个结果同时使用了 EP、更大的 batch 等优化。因此，它展示的是整套部署方案的收益，不能把全部提升都归给 PD 分离。
 
@@ -626,7 +663,7 @@ SGLang 团队在 [2025 年 5 月的大规模部署文章](https://www.lmsys.org/
 - 增加传输带宽。 使用适合设备拓扑的传输方式，例如 RDMA，减少不必要的中转。
 - 重叠计算与传输。 P 算好一部分 KV 后就先发送，继续计算后面的部分，让传输与计算重叠。这样可以减少最后集中搬运的等待，相关支持见 [PD 文档](https://docs.sglang.io/docs/advanced_features/pd_disaggregation)。
 
-[https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-4-%E5%89%8D%E7%BC%80%E5%A4%8D%E7%94%A8%E4%B8%8EKV%E4%BC%A0%E8%BE%93.png](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-4-%E5%89%8D%E7%BC%80%E5%A4%8D%E7%94%A8%E4%B8%8EKV%E4%BC%A0%E8%BE%93.png)
+> 参考图示：[前缀复用与 KV 传输协同（zero-to-sglang）](https://github.com/datawhalechina/zero-to-sglang/raw/main/course-material/ch/part3/images/5-4-%E5%89%8D%E7%BC%80%E5%A4%8D%E7%94%A8%E4%B8%8EKV%E4%BC%A0%E8%BE%93.png)
 
 *图 4. P 命中缓存可以少算；D 也有可复用前缀、且传输过程支持时，才能进一步少传。*
 

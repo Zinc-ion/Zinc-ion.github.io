@@ -35,7 +35,7 @@ order: 3
 
 Nvidia reduction文档 ——学完掌握50%的优化
 
-attention——flashattention——flashattention2 ——学完掌握80%\~90%的优化
+attention——flashattention——flashattention2 ——学完掌握 80%~90% 的优化
 
 ![图 5](/images/inference-profiling-guide/img-5.png)
 
@@ -67,9 +67,10 @@ attention——flashattention——flashattention2 ——学完掌握80%\~90%的
 
 沐曦卡工具
 
-
-> *(原飞书内嵌表格略)*
-
+| 沐曦工具 | 大致对应 | 主要用途 |
+| --- | --- | --- |
+| mcTracer＋Viewer | Nsight Systems | 采集 Runtime API、GPU kernel 等事件，查看执行时间线 |
+| mcProfiler | Nsight Compute | 分析 kernel 的计算、访存、调度和资源利用率，提供 SOL、Roofline 等视图 |
 
 ### 先理解 Profiling 在看什么
 
@@ -139,10 +140,16 @@ Before 的蓝色选区从 `void at:...` 事件开始，后面是 `void moe_align
 
 [合并 diff](https://github.com/sgl-project/sglang/commit/bfcf15a129fd4e26ef8d4af140f30cbcf02a6696) 很短，核心变化如下。
 
-Beforefuse_sorted_ids_padding = sorted_ids.shape[0] <= 4096if not fuse_sorted_ids_padding:sorted_ids.fill\_(topk_ids.numel())  
-sgl_moe_align_block_size(..., fuse_sorted_ids_padding)  
-  
-\# Aftersgl_moe_align_block_size(..., True)
+```python
+# Before
+fuse_sorted_ids_padding = sorted_ids.shape[0] <= 4096
+if not fuse_sorted_ids_padding:
+    sorted_ids.fill_(topk_ids.numel())
+sgl_moe_align_block_size(..., fuse_sorted_ids_padding)
+
+# After
+sgl_moe_align_block_size(..., True)
+```
 
 最后一个参数控制 kernel 是否负责 padding。改成 `True` 后，原来由独立 `fill_` 完成的工作交给已有 kernel，Python 层的大小判断和单独填充就可以删除。
 
@@ -150,11 +157,14 @@ sgl_moe_align_block_size(..., fuse_sorted_ids_padding)
 
 #### 3.3 回到 benchmark：局部快了，服务快多少
 
-作者在 [benchmark 评论](https://github.com/sgl-project/sglang/pull/13587#issuecomment-3558359315)中测试了 DeepSeek-R1、TP8，random input / output length 都设为 1,000，`random-range-ratio=1`，每组有 5 个 warmup 请求。下表保留所有并发档位；
+作者在 [benchmark 评论](https://github.com/sgl-project/sglang/pull/13587#issuecomment-3558359315)中测试了 DeepSeek-R1、TP8，random input / output length 都设为 1,000，`random-range-ratio=1`，每组有 5 个 warmup 请求。下表保留所有并发档位：
 
-
-> *(原飞书内嵌表格略)*
-
+| 最大并发 | 请求数 | Output throughput：main → PR（token/s） | 变化 | Mean TPOT：main → PR（ms） |
+| --- | --- | --- | --- | --- |
+| 1 | 5 | 105.806 → 105.542 | −0.25% | 9.067 → 9.164 |
+| 4 | 20 | 372.914 → 373.976 | +0.28% | 10.243 → 10.211 |
+| 16 | 80 | 1,049.407 → 1,060.126 | +1.02% | 14.590 → 14.482 |
+| 32 | 160 | 1,657.395 → 1,675.659 | +1.10% | 18.158 → 18.030 |
 
 正确性也有记录：PR 正文附了一次 GSM8K 测试，实际完成 1,319 道题，accuracy 为 0.938，invalid 为 0。它说明作者检查了模型输出，但没有给出成对的 main / PR accuracy，不能据此声称两版完全等价。
 
@@ -171,7 +181,7 @@ sgl_moe_align_block_size(..., fuse_sorted_ids_padding)
 1. Pin（置顶）+ 折叠无关行  
 把 CPU 主线程和最忙的几条 GPU Stream 点左侧图钉置顶，其他空闲线程全折起来，让 CPU 与 GPU 在同一屏上下对齐。
 2. 先缩远看「贯通白带」，再按 `W` 放大查凶手  
-先框出 1\~2 个完整 Step：如果所有 GPU Stream 同一时刻齐刷刷发白，就立刻往白带左上方看 CPU 行——十有八九能直接揪出 `cudaStreamSynchronize`、`cudaMemcpyDtoH` 或一长串 Python 阻塞。
+先框出 1~2 个完整 Step：如果所有 GPU Stream 同一时刻齐刷刷发白，就立刻往白带左上方看 CPU 行——十有八九能直接揪出 `cudaStreamSynchronize`、`cudaMemcpyDtoH` 或一长串 Python 阻塞。
 3. 点击 Kernel 看「连线斜率」（高手最爱用的视觉指标）  
 点中任意一个 GPU 方块，Perfetto 会自动画一条箭头连回发射它的 CPU `cudaLaunchKernel`：
 

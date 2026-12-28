@@ -45,7 +45,7 @@ order: 4
         v
 阿里云 ECS：<YOUR_VPS_IP>
         |
-        | 127.0.0.1:20022 反向端口
+        | 127.0.0.1:<TUNNEL_PORT> 反向端口
         v
 学校 GPU 服务器：127.0.0.1:22
 ```
@@ -55,8 +55,8 @@ order: 4
 
 
 1. 学校 GPU 服务器主动连接阿里云。
-2. 在阿里云本机创建一个只监听 `127.0.0.1:20022` 的反向端口。
-3. 你从 Windows 电脑先跳到阿里云，再通过阿里云本机的 `127.0.0.1:20022` 进入学校 GPU 服务器。
+2. 在阿里云本机创建一个只监听 `127.0.0.1:<TUNNEL_PORT>` 的反向端口。
+3. 你从 Windows 电脑先跳到阿里云，再通过阿里云本机的 `127.0.0.1:<TUNNEL_PORT>` 进入学校 GPU 服务器。
 
 ---
 
@@ -106,7 +106,7 @@ Windows 电脑 -> 学校 GPU 服务器
 ```
 
 
-建议只开放 SSH 端口，不要开放 `20022`。
+建议只开放 SSH 端口，不要开放 `<TUNNEL_PORT>`。
 
 
 ---
@@ -120,14 +120,13 @@ Windows 电脑 -> 学校 GPU 服务器
 
 - 真正要访问和使用的目标机器。
 - 主动连接阿里云，建立反向 SSH 隧道。
-- 当前用户名：
+- 当前用户名占位符：
 
 ```Plain Text
-zincion
+<GPU_USER>
 ```
 
-
-如果你的用户名不是 `zincion`，后面的 `/home/<GPU_USER>` 和 `User=zincion` 需要对应修改。
+下文命令与配置中的 `/home/<GPU_USER>` 与 `User=<GPU_USER>` 均需替换为实际登录用户名。
 
 
 ---
@@ -226,7 +225,7 @@ chmod 600 /home/tunnel-user-a/.ssh/authorized_keys
 chown -R tunnel-user-a:tunnel-user-a /home/tunnel-user-a/.ssh
 ```
 
-二号节点服务器创建的是tunnel-node2
+> 多节点扩展时，可为第二台节点分配独立的隧道用户（如 `tunnel-node2`）和独立转发端口（`<TUNNEL_PORT_2>`）。
 
 
 检查用户是否创建成功：
@@ -275,49 +274,33 @@ GatewayPorts no
 
 Match User tunnel
     AllowTcpForwarding remote
-    PermitListen 127.0.0.1:20022
+    PermitListen 127.0.0.1:<TUNNEL_PORT>
     X11Forwarding no
     PermitTTY no
     MaxSessions 0
 ```
 
 
-> 给user_d用户在阿里云服务器加一个用户，共用tunnel
-> 
->   Match User jump-user
-> 
->       PasswordAuthentication no
-> 
->       AllowTcpForwarding local
-> 
->       PermitOpen 127.0.0.1:20022
-> 
->       AllowAgentForwarding no
-> 
->       X11Forwarding no
-> 
->       PermitTTY no
-> 
->       MaxSessions 0  
+> 备注：为 `user_d` 在阿里云跳板机增加独立登录用户并共用同一 tunnel 时，可追加如下 `Match` 配置块：
 
 
 ```Plain Text
 Match User jump-user                                                                                                                                                  
   PasswordAuthentication no                                                                                                                                        
   AllowTcpForwarding local                                                                                                                                         
-  PermitOpen 127.0.0.1:20022                                                                                                                                       
+  PermitOpen 127.0.0.1:<TUNNEL_PORT>                                                                                                                                       
   AllowAgentForwarding no                                                                                                                                          
   X11Forwarding no                                                                                                                                                 
   PermitTTY no                                                                                                                                                     
   MaxSessions 0  
 ```
 
-## 二号节点服务器用的是端口20023
+> 备注：第二台节点服务器可分配独立监听端口 `<TUNNEL_PORT_2>`。
 
 说明：
 
 - `GatewayPorts no`：反向端口默认不暴露到公网。
-- `PermitListen 127.0.0.1:20022`：只允许 tunnel 用户在阿里云本机监听 `127.0.0.1:20022`。
+- `PermitListen 127.0.0.1:<TUNNEL_PORT>`：只允许 tunnel 用户在阿里云本机监听 `127.0.0.1:<TUNNEL_PORT>`。
 - `PermitTTY no`：tunnel 用户不能拿交互式终端。
 - `MaxSessions 0`：进一步限制 tunnel 用户用途。
 
@@ -366,16 +349,16 @@ systemctl reload ssh
 
 
 ```Plain Text
-20022
+<TUNNEL_PORT>
 ```
 
 
 原因：
 
 
-- `20022` 应该只监听在阿里云本机 `127.0.0.1`。
-- 外部公网不应该直接访问 `20022`。
-- 正确做法是通过 `ssh -J` 先经跳板机中转，再由跳板机本机访问 `127.0.0.1:20022`。
+- `<TUNNEL_PORT>` 应该只监听在阿里云本机 `127.0.0.1`。
+- 外部公网不应该直接访问 `<TUNNEL_PORT>`。
+- 正确做法是通过 `ssh -J` 先经跳板机中转，再由跳板机本机访问 `127.0.0.1:<TUNNEL_PORT>`。
 
 ---
 
@@ -398,7 +381,7 @@ whoami
 
 
 ```Plain Text
-zincion
+<GPU_USER>
 ```
 
 
@@ -476,7 +459,7 @@ vi /home/tunnel/.ssh/authorized_keys
 
 
 ```Plain Text
-restrict,port-forwarding,permitlisten="127.0.0.1:20022" ssh-ed25519 AAAA...<YOUR_PUBLIC_KEY> user@host...... school-to-aliyun-tunnel
+restrict,port-forwarding,permitlisten="127.0.0.1:<TUNNEL_PORT>" ssh-ed25519 AAAA...<YOUR_PUBLIC_KEY> user@host...... school-to-aliyun-tunnel
 ```
 
 
@@ -486,7 +469,7 @@ restrict,port-forwarding,permitlisten="127.0.0.1:20022" ssh-ed25519 AAAA...<YOUR
 - `AAAAC3Nza...` 替换成学校 GPU 服务器上 `id_ed25519_tunnel.pub` 的完整内容。
 - 必须是一整行。
 - 不要手动换行。
-- `permitlisten="127.0.0.1:20022"` 要和 sshd_config 里的 `PermitListen` 对应。
+- `permitlisten="127.0.0.1:<TUNNEL_PORT>"` 要和 sshd_config 里的 `PermitListen` 对应。
 
 设置权限：
 
@@ -523,7 +506,7 @@ ssh -vNT \
   -o ExitOnForwardFailure=yes \
   -o ServerAliveInterval=60 \
   -o ServerAliveCountMax=3 \
-  -R 127.0.0.1:20022:127.0.0.1:22 \
+  -R 127.0.0.1:<TUNNEL_PORT>:127.0.0.1:22 \
   tunnel@<YOUR_VPS_IP>
 ```
 
@@ -556,7 +539,7 @@ yes
 
 ```Plain Text
 Authenticated to <YOUR_VPS_IP>
-remote forward success for: listen 127.0.0.1:20022, connect 127.0.0.1:22
+remote forward success for: listen 127.0.0.1:<TUNNEL_PORT>, connect 127.0.0.1:22
 ```
 
 
@@ -566,7 +549,7 @@ remote forward success for: listen 127.0.0.1:20022, connect 127.0.0.1:22
 ---
 
 
-### 10. 在阿里云上验证 20022 是否建立
+### 10. 在阿里云上验证 `<TUNNEL_PORT>` 是否建立
 
 
 另开一个终端登录阿里云：
@@ -581,7 +564,7 @@ ssh <JUMP_USER>@<YOUR_VPS_IP>
 
 
 ```Bash
-ss -lntp | grep 20022
+ss -lntp | grep <TUNNEL_PORT>
 ```
 
 
@@ -589,14 +572,14 @@ ss -lntp | grep 20022
 
 
 ```Plain Text
-LISTEN 0 128 127.0.0.1:20022 ...
+LISTEN 0 128 127.0.0.1:<TUNNEL_PORT> ...
 ```
 
 
 这说明：
 
 
-- 阿里云本机已经监听 `127.0.0.1:20022`。
+- 阿里云本机已经监听 `127.0.0.1:<TUNNEL_PORT>`。
 - 这个端口背后转发到学校 GPU 服务器的 `127.0.0.1:22`。
 
 ---
@@ -609,7 +592,7 @@ LISTEN 0 128 127.0.0.1:20022 ...
 
 
 ```PowerShell
-ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p 20022 <GPU_USER>@127.0.0.1
+ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p <TUNNEL_PORT> <GPU_USER>@127.0.0.1
 ```
 
 
@@ -618,7 +601,7 @@ ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p 20022 <GPU_US
 
 - `-J <JUMP_USER>@<YOUR_VPS_IP>`：先登录阿里云跳板机。
 - `-i C:\Users\<USER>\.ssh\id_rsa`：使用 Windows 上登录学校服务器的私钥。
-- `-p 20022 <GPU_USER>@127.0.0.1`：让阿里云本机访问 `127.0.0.1:20022`，最终进入学校服务器。
+- `-p <TUNNEL_PORT> <GPU_USER>@127.0.0.1`：让阿里云本机访问 `127.0.0.1:<TUNNEL_PORT>`，最终进入学校服务器。
 
 如果这条命令能成功，说明链路已经打通。
 
@@ -646,7 +629,7 @@ ssh -NT \
   -o ExitOnForwardFailure=yes \
   -o ServerAliveInterval=60 \
   -o ServerAliveCountMax=3 \
-  -R 127.0.0.1:20022:127.0.0.1:22 \
+  -R 127.0.0.1:<TUNNEL_PORT>:127.0.0.1:22 \
   tunnel@<YOUR_VPS_IP>
 ```
 
@@ -789,7 +772,7 @@ exec /usr/bin/autossh -M 0 -NT \
   -o ServerAliveCountMax=3 \
   -o StrictHostKeyChecking=yes \
   -o UserKnownHostsFile=/home/<GPU_USER>/.ssh/known_hosts \
-  -R 127.0.0.1:20022:127.0.0.1:22 \
+  -R 127.0.0.1:<TUNNEL_PORT>:127.0.0.1:22 \
   tunnel@<YOUR_VPS_IP>
 ```
 
@@ -816,7 +799,7 @@ cat ~/bin/reverse-ssh-tunnel.sh
 
 ```Plain Text
 -i /home/<GPU_USER>/.ssh/id_ed25519_tunnel
--R 127.0.0.1:20022:127.0.0.1:22
+-R 127.0.0.1:<TUNNEL_PORT>:127.0.0.1:22
 tunnel@<YOUR_VPS_IP>
 ```
 
@@ -827,7 +810,7 @@ tunnel@<YOUR_VPS_IP>
 ### 16. 创建 systemd 服务
 
 
-### 以下是旧版教程，最新版实验说明可以不用sudo权限，可以写用户级自动启动
+> 说明：以下为系统级 `systemd`（需 `sudo` 权限）配置方案；若无管理员权限，可改用后文的用户级 `systemd --user` 方案。
 
 
 在学校 GPU 服务器上执行：
@@ -857,7 +840,7 @@ After=network-online.target
 
 [Service]
 Type=simple
-User=zincion
+User=<GPU_USER>
 WorkingDirectory=/home/<GPU_USER>
 Environment="AUTOSSH_GATETIME=0"
 Environment="AUTOSSH_LOGLEVEL=7"
@@ -966,10 +949,10 @@ sudo systemctl daemon-reload
 ---
 
 
-#### 19.1 当前没有 tmux 手工隧道占用 20022
+#### 19.1 当前没有 tmux 手工隧道占用 `<TUNNEL_PORT>`
 
 
-如果你当前没有手工运行 `ssh -R 127.0.0.1:20022...`，可以直接执行：
+如果你当前没有手工运行 `ssh -R 127.0.0.1:<TUNNEL_PORT>...`，可以直接执行：
 
 
 ```Bash
@@ -999,13 +982,13 @@ Active: active (running)
 ---
 
 
-#### 19.2 当前 tmux 里已经有旧隧道占用 20022
+#### 19.2 当前 tmux 里已经有旧隧道占用 `<TUNNEL_PORT>`
 
 
 这是实际部署时更常见的情况。
 
 
-如果你当前是靠 tmux 里的旧 `ssh -R` 维持远程访问，那么阿里云上的 `20022` 已经被旧隧道占用。
+如果你当前是靠 tmux 里的旧 `ssh -R` 维持远程访问，那么阿里云上的 `<TUNNEL_PORT>` 已经被旧隧道占用。
 
 
 这时不要执行：
@@ -1024,7 +1007,7 @@ sudo systemctl start reverse-ssh-tunnel.service
 ```
 
 
-否则新服务可能因为抢不到 `20022` 而启动失败。
+否则新服务可能因为抢不到 `<TUNNEL_PORT>` 而启动失败。
 
 
 正确做法是只设置开机自启：
@@ -1057,7 +1040,7 @@ enabled
 - 当前这次运行周期里，还是由 tmux 里的旧隧道维持连接。
 - 下次重启后，tmux 会消失。
 - systemd 会自动启动 `reverse-ssh-tunnel.service`。
-- 新的反向隧道会自动占用 `20022`。
+- 新的反向隧道会自动占用 `<TUNNEL_PORT>`。
 
 ---
 
@@ -1107,7 +1090,7 @@ sudo reboot
 - 原来的手工 ssh -R 进程会消失。
 - systemd 会自动启动 `reverse-ssh-tunnel.service`。
 - 学校服务器会主动重新连接阿里云。
-- 阿里云本机应该重新出现 `127.0.0.1:20022`。
+- 阿里云本机应该重新出现 `127.0.0.1:<TUNNEL_PORT>`。
 
 ---
 
@@ -1127,7 +1110,7 @@ ssh <JUMP_USER>@<YOUR_VPS_IP>
 
 
 ```Bash
-ss -lntp | grep 20022
+ss -lntp | grep <TUNNEL_PORT>
 ```
 
 
@@ -1135,7 +1118,7 @@ ss -lntp | grep 20022
 
 
 ```Plain Text
-LISTEN 0 128 127.0.0.1:20022 ...
+LISTEN 0 128 127.0.0.1:<TUNNEL_PORT> ...
 ```
 
 
@@ -1149,7 +1132,7 @@ LISTEN 0 128 127.0.0.1:20022 ...
 
 
 ```PowerShell
-ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p 20022 <GPU_USER>@127.0.0.1
+ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p <TUNNEL_PORT> <GPU_USER>@127.0.0.1
 ```
 
 
@@ -1206,8 +1189,8 @@ sudo journalctl -u reverse-ssh-tunnel.service -f
 如果你已经确认：
 
 
-- 阿里云上 `20022` 存在；
-- Windows 可以通过 `20022` 登录学校服务器；
+- 阿里云上 `<TUNNEL_PORT>` 存在；
+- Windows 可以通过 `<TUNNEL_PORT>` 登录学校服务器；
 - `reverse-ssh-tunnel.service` 状态为 active；
 - `systemctl is-enabled reverse-ssh-tunnel.service` 输出 enabled；
 
@@ -1339,7 +1322,7 @@ sudo journalctl -u reverse-ssh-tunnel.service -f
 
 
 ```Bash
-ss -lntp | grep 20022
+ss -lntp | grep <TUNNEL_PORT>
 ```
 
 
@@ -1369,7 +1352,7 @@ Host aliyun-jump
 Host school-gpu
     HostName 127.0.0.1
     User <GPU_USER>
-    Port 20022
+    Port <TUNNEL_PORT>
     IdentityFile C:/Users/<USER>/.ssh/id_rsa
     IdentitiesOnly yes
     ProxyJump aliyun-jump
@@ -1414,23 +1397,9 @@ school-gpu
 
 1. 打开 VS Code。
 2. 安装 `Remote - SSH` 扩展。
-3. 按 `Ctrl + Shift + P`。
-4. 输入：
-
-```Plain Text
-Remote-SSH: Connect to Host...
-```
-
-
-1. 选择：
-
-```Plain Text
-school-gpu
-```
-
-
-1. 远端平台选择 Linux。
-2. 连接成功后打开远程目录。
+3. 按 `Ctrl + Shift + P`，输入 `Remote-SSH: Connect to Host...`。
+4. 选择 `school-gpu`。
+5. 远端平台选择 Linux，连接成功后即可打开远程目录。
 
 常见问题：
 
@@ -1493,7 +1462,7 @@ school-gpu
 ```Plain Text
 Address: 127.0.0.1
 Username: <GPU_USER>
-Port: 20022
+Port: <TUNNEL_PORT>
 Authentication: 使用 Windows 上登录学校服务器的私钥 id_rsa
 Jump Host / Host Chain: aliyun-jump
 ```
@@ -1517,8 +1486,8 @@ Jump Host / Host Chain: aliyun-jump
 
 
 - Termius 先连到阿里云。
-- 然后从阿里云本机访问 `127.0.0.1:20022`。
-- `20022` 背后才是学校 GPU 服务器。
+- 然后从阿里云本机访问 `127.0.0.1:<TUNNEL_PORT>`。
+- `<TUNNEL_PORT>` 背后才是学校 GPU 服务器。
 
 ---
 
@@ -1560,7 +1529,7 @@ http://127.0.0.1:8888
 
 
 ```PowerShell
-ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -L 8888:127.0.0.1:8888 -p 20022 <GPU_USER>@127.0.0.1
+ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -L 8888:127.0.0.1:8888 -p <TUNNEL_PORT> <GPU_USER>@127.0.0.1
 ```
 
 
@@ -1611,7 +1580,7 @@ http://127.0.0.1:6006
 
 
 ```Bash
-ssh -p 20022 <GPU_USER>@127.0.0.1
+ssh -p <TUNNEL_PORT> <GPU_USER>@127.0.0.1
 ```
 
 
@@ -1629,24 +1598,24 @@ Permission denied (publickey)
 它说明：
 
 
-- 阿里云已经能通过 `20022` 连接到学校服务器；
+- 阿里云已经能通过 `<TUNNEL_PORT>` 连接到学校服务器；
 - 但是学校服务器不信任阿里云本机的私钥。
 
 日常登录应该从 Windows 电脑执行：
 
 
 ```PowerShell
-ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p 20022 <GPU_USER>@127.0.0.1
+ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p <TUNNEL_PORT> <GPU_USER>@127.0.0.1
 ```
 
 
 ---
 
 
-#### 31.3 ss -lntp | grep 20022 没输出
+#### 31.3 `ss -lntp | grep <TUNNEL_PORT>` 没输出
 
 
-说明阿里云本机没有监听 `127.0.0.1:20022`。
+说明阿里云本机没有监听 `127.0.0.1:<TUNNEL_PORT>`。
 
 
 可能原因：
@@ -1656,8 +1625,8 @@ ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p 20022 <GPU_US
 - 学校服务器网络还没起来。
 - systemd 服务文件路径写错。
 - 私钥路径写错。
-- 阿里云 `sshd_config` 没允许 `PermitListen 127.0.0.1:20022`。
-- 阿里云 `authorized_keys` 没写 `permitlisten="127.0.0.1:20022"`。
+- 阿里云 `sshd_config` 没允许 `PermitListen 127.0.0.1:<TUNNEL_PORT>`。
+- 阿里云 `authorized_keys` 没写 `permitlisten="127.0.0.1:<TUNNEL_PORT>"`。
 - 阿里云 SSH 服务没有 reload。
 - 学校服务器还没成功启动完成。
 
@@ -1677,20 +1646,20 @@ sudo journalctl -u reverse-ssh-tunnel.service -n 100 --no-pager
 
 
 ```Bash
-ss -lntp | grep 20022
+ss -lntp | grep <TUNNEL_PORT>
 ```
 
 
 ---
 
 
-#### 31.4 remote port forwarding failed for listen port 20022
+#### 31.4 `remote port forwarding failed for listen port <TUNNEL_PORT>`
 
 
 可能原因：
 
 
-- 阿里云上的 `20022` 已经被旧的 tmux 隧道占用。
+- 阿里云上的 `<TUNNEL_PORT>` 已经被旧的 tmux 隧道占用。
 - 有另一个反向隧道进程已经占用了该端口。
 - 阿里云不允许 tunnel 用户监听这个端口。
 
@@ -1698,7 +1667,7 @@ ss -lntp | grep 20022
 
 
 ```Bash
-ss -lntp | grep 20022
+ss -lntp | grep <TUNNEL_PORT>
 ```
 
 
@@ -1843,7 +1812,7 @@ sudo dnf install -y autossh
 
 ```Plain Text
 tunnel-node2
-20023
+<TUNNEL_PORT_2>
 ```
 
 
@@ -1856,7 +1825,7 @@ ssh -vNT \
   -o ExitOnForwardFailure=yes \
   -o ServerAliveInterval=60 \
   -o ServerAliveCountMax=3 \
-  -R 127.0.0.1:20023:127.0.0.1:22 \
+  -R 127.0.0.1:<TUNNEL_PORT_2>:127.0.0.1:22 \
   tunnel-node2@<YOUR_VPS_IP>
 ```
 
@@ -1867,7 +1836,7 @@ ssh -vNT \
 ```Plain Text
 Match User tunnel-node2
     AllowTcpForwarding remote
-    PermitListen 127.0.0.1:20023
+    PermitListen 127.0.0.1:<TUNNEL_PORT_2>
     X11Forwarding no
     PermitTTY no
     MaxSessions 0
@@ -1881,7 +1850,7 @@ Windows SSH config 可增加：
 Host school-gpu-node2
     HostName 127.0.0.1
     User <GPU_USER>
-    Port 20023
+    Port <TUNNEL_PORT_2>
     IdentityFile C:/Users/<USER>/.ssh/id_rsa
     IdentitiesOnly yes
     ProxyJump aliyun-jump
@@ -1960,7 +1929,7 @@ ssh school-gpu
 
 
 ```PowerShell
-ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p 20022 <GPU_USER>@127.0.0.1
+ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p <TUNNEL_PORT> <GPU_USER>@127.0.0.1
 ```
 
 
@@ -1971,7 +1940,7 @@ ssh -J <JUMP_USER>@<YOUR_VPS_IP> -i C:\Users\<USER>\.ssh\id_rsa -p 20022 <GPU_US
 
 
 ```Bash
-ss -lntp | grep 20022
+ss -lntp | grep <TUNNEL_PORT>
 ```
 
 
@@ -2041,7 +2010,7 @@ sudo reboot
 
 ```Plain Text
 学校 GPU 服务器：systemd + autossh 自动维护反向隧道
-阿里云 ECS：只作为公网跳板，不直接暴露 20022
+阿里云 ECS：只作为公网跳板，不直接暴露 `<TUNNEL_PORT>`
 Windows 电脑：通过 ssh -J / ProxyJump 连接学校服务器
 tmux：只用于临时调试，不再作为长期维护方案
 ```

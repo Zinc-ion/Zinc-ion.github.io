@@ -74,7 +74,7 @@ ncu --set full \
 
 ### 3. 算法有效带宽（Effective Bandwidth）的计算口径与实战解读
 
-在单并发 Decode（Extreme Memory-Bound）场景下，快速判断一个算子离硬件物理极限还有多远，常用**算法有效带宽（Effective Bandwidth）**作为一阶标尺：
+在单并发 Decode（Extreme Memory-Bound）场景下，快速判断一个算子离硬件物理极限还有多远，常用 **算法有效带宽（Effective Bandwidth）** 作为一阶标尺：
 
 $$\text{BW}_{\text{eff} } = \frac{\text{Bytes}_{\min} }{t_{\text{kernel} } }$$
 
@@ -329,7 +329,7 @@ def exact_mcnemar_pvalue(b: int, c: int) -> float:
 工程优化不是无限压榨单个算子，而是在每次瓶颈转移后重新计算**剩余可回收上限**：
 - 对于占比已压至 `4.2%` 的 `3× draft lm_head`，即便将其耗时压到 `0`，按 Amdahl 定律对整步的理论提速上限也不足 `4.4%`；
 - 对于新首位 `fused_moe_kernel`（`3.73 ms`），在 `BS=1, E=256, topk=8` 极稀疏区间，单靠搜索 Triton 分块参数的天花板也仅在 `0.3–0.8 ms/step`；
-- 当纯算子层的收益上限收敛到个位数百分比时，继续深挖微架构参数的边际 ROI 已远低于转向**算法侧（动态小词表、自适应 `K`）或系统侧（量化降字节、多卡/新硬件迁移）**的架构级演进。
+- 当纯算子层的收益上限收敛到个位数百分比时，继续深挖微架构参数的边际 ROI 已远低于转向 **算法侧（动态小词表、自适应 `K`）或系统侧（量化降字节、多卡/新硬件迁移）** 的架构级演进。
 :::
 
 ---

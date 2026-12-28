@@ -233,7 +233,7 @@ ColumnParallelLinear  和  RowParallelLinear
 这里的A是原来转置后的矩阵，**也就是行按照输入维度切分，列按照输出维度切分**
 
 
-绕的原因在于：**官方说明里的 A，对应我们代码中的 weight.T**。 对照你这份代码，就是：
+绕的原因在于：**官方说明里的 A，对应代码实现中的 `weight.T`**。对照代码即为：
 
 
 数学公式：Y = X @ A        + b
@@ -253,9 +253,14 @@ ColumnParallelLinear  # 分输出
 
 ### 其他并行策略
 
-
-> *(原飞书内嵌表格略)*
-
+| 并行策略 | 大模型推理中的优缺点 |
+| --- | --- |
+| 数据并行 (DP) | 优点：处理多请求的基础且常用策略，实现简单。<br>缺点：内存冗余，每个设备需保存完整模型副本。PD 分离架构下，其角色常转化为请求级调度。 |
+| 张量并行 (TP) | 优点：最常用于解决单层参数过大问题，能将大层（如 FFN）拆分到多卡。<br>缺点：设备间通信密集，延迟敏感，对设备间互联带宽要求极高。 |
+| 流水线并行 (PP) | 优点：可拆分极深模型（层数多）。<br>缺点：推理中不常用。因天然存在串行依赖，会引入“气泡”，极大降低推理效率和增加延迟。 |
+| 序列并行 (SP) | 优点：较常用于处理长序列，可拆分激活内存和注意力计算，是 TP 的有效补充。<br>缺点：同样引入额外通信，实现复杂度较高。其思想与 CP（上下文并行）类似。 |
+| 专家并行 (EP) | 优点：MoE 模型专用的高效扩容方式，仅激活部分参数，扩展性好。<br>缺点：仅限于 MoE 架构，需要复杂的负载均衡与路由。 |
+| 上下文并行 (CP) | 优点：一种更细粒度的 SP，专注于优化 KV Cache 在长上下文中的内存分布。<br>缺点：通常不作为独立策略，而是被融入 SP 的优化中。 |
 
 实际选用时，需结合具体场景综合考虑，例如模型参数量、PD/AF分离需求、硬件拓扑特点等因素([6])([7])。
 
@@ -285,7 +290,7 @@ ColumnParallelLinear  # 分输出
 那就是这里是3个seq拼接而成，具体长度是  0-21， 22-53， 54-87
 
 
-`cu_seqlens` 表示累积序列长度（Cumulative Sequence Lengths），用于定位多个序列打包后的边界。对于 \$B\$ 条序列，它有 \$B+1\$ 个元素；相邻两个值表示一条序列的左闭右开区间。FlashAttention 使用这一约定索引打包后的数据。
+`cu_seqlens` 表示累积序列长度（Cumulative Sequence Lengths），用于定位多个序列打包后的边界。对于 $B$ 条序列，它有 $B+1$ 个元素；相邻两个值表示一条序列的左闭右开区间。FlashAttention 使用这一约定索引打包后的数据。
 
 
 ## Attention
@@ -303,10 +308,7 @@ FlashAtten具体原理就是将传统atten的整个q头和kv头做的运算进�
 
 外循环循环q block，然后针对qhead分的每一个q block进行内循环，就是对每一个分块的kv block进行分数计算
 
-具体通过 BLOCK_M 代表q block大小，BLOCK_N 控制kv块大小
-
-
-`cu_seqlens` 表示累积序列长度（Cumulative Sequence Lengths），用于定位多个序列打包后的边界。对于 \$B\$ 条序列，它有 \$B+1\$ 个元素；相邻两个值表示一条序列的左闭右开区间。FlashAttention 使用这一约定索引打包后的数据。
+具体通过 `BLOCK_M` 代表 q block 大小，`BLOCK_N` 控制 kv 块大小。
 
 
 #### **关键机制是Online Softmax** 
@@ -342,7 +344,7 @@ $$s_j=\frac{q_i k_j^\top}{\sqrt{d_k} },\qquad o_i=\frac{\sum_j e^{s_j-m}v_j}{\su
 
 $$m_{\text{新} }=\max(m_{\text{旧} },\max s_{\text{当前块} })$$
 
-$$\alpha=e^{m_{\text{旧} }-m_{\text{新} }},\qquad p_j=e^{s_j-m_{\text{新} }}$$
+$$\alpha=e^{m_{\text{旧} }-m_{\text{新} } },\qquad p_j=e^{s_j-m_{\text{新} } }$$
 
 然后更新：
 
@@ -352,7 +354,7 @@ $$l_{\text{新} }=\alpha\,l_{\text{旧} }+\sum_{j\in\text{当前块} }p_j$$
 
 缩放成立的原因是：
 
-$$e^{s_j-m_{\text{旧} }}\cdot e^{m_{\text{旧} }-m_{\text{新} }} =e^{s_j-m_{\text{新} }}$$
+$$e^{s_j-m_{\text{旧} } }\cdot e^{m_{\text{旧} }-m_{\text{新} } } =e^{s_j-m_{\text{新} } }$$
 
 因此，乘一个公共系数就能把全部历史结果换算到新最大值下，无需重新读取历史分数。若最大值没有变化，`alpha = 1`。
 
@@ -380,8 +382,13 @@ output = acc / l_i[:, None]
 
 vLLM 的 Triton 后端采用同样的更新逻辑：`vllm/v1/attention/ops/triton_attention_helpers.py` 中的 `softmax_step` 负责更新最大值与分母，调用方缩放并累加 `acc`，同时支持各分段并行计算后再按各段最大值缩放合并。
 
-
-> *(原飞书内嵌表格略)*
+| 维度 | 显式构造注意力矩阵 | FlashAttention |
+| --- | --- | --- |
+| 原理 | 分步计算并保存完整打分/概率矩阵 | 分块融合计算，增量更新输出 |
+| 优点 | 直观，方便检查注意力权重 | 减少显存占用和数据搬运 |
+| 限制 | 长序列中间矩阵很大 | 实现复杂，不直接提供完整权重矩阵 |
+| 稠密计算复杂度 | $O(N^2 d)$ | 仍为 $O(N^2 d)$ |
+| 注意力中间存储 | $O(N^2)$ | 无需保存完整二次方矩阵 |
 
 
 ~~根据其中最大的（一般是q头，因为gqa等一般多个q头对应一个kvhead）来决定分块大小，然后用分块的方式来直接在SRAM中做atten来进行加速，因为直接做普通不分块SRAM放不下~~
@@ -392,7 +399,7 @@ vLLM 的 Triton 后端采用同样的更新逻辑：`vllm/v1/attention/ops/trito
 
 `BM` 表示一个任务负责多少个 Q token，`BN` 表示它每次处理多少个 KV token。块不是越大越好，还要考虑片上存储和执行效率，所以这些大小需要结合硬件、头维度等条件选择。([triton-lang.org](https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html))
 
-按我这张教程图，先固定一条序列和一个 Q 头，再沿 token 方向切块。假设每块 32 个 token，最长序列有 70 个 token，就需要 3 块；有 16 个 Q 头、2 条序列，因此 `grid=(3,16,2)`。
+按下方示意图，先固定一条序列和一个 Q 头，再沿 token 方向切块。假设每块 32 个 token，最长序列有 70 个 token，就需要 3 块；有 16 个 Q 头、2 条序列，因此 `grid=(3,16,2)`。
 
 **grid 里的一个格子，就是一个任务：负责某条序列、某个 Q 头、某一段 token 的输出。** 比如 `(1,0,0)`，就是第一条序列、第一个 Q 头、下标 `[32,64)` 这段 token。
 
@@ -464,11 +471,13 @@ head_dim = 128
 
 这对应官方示例中：Q 块形状为 `[BLOCK_M, HEAD_DIM]`，K/V 块为 `[BLOCK_N, HEAD_DIM]`，内部循环按 `BLOCK_N` 前进。([triton-lang.org](https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html))
 
+| 概念 | 直观理解 | 在当前实现中的作用 |
+| --- | --- | --- |
+| `BLOCK_M` | 一个任务负责多少个 Q token | 决定 Q 需要分成多少个任务块 |
+| `BLOCK_N` | 一个任务每次处理多少个 KV token | 决定内部遍历 KV 的步长 |
+| `grid` | 总共启动多少任务、怎样编号 | 对应图中为 `(Q 块数, Q 头数, 序列数)` |
 
-> *(原飞书内嵌表格略)*
-
-
-按你图里的映射，如果最长序列为 70：
+按上述映射，如果最长序列为 70：
 
 ```Python
 max_len, q_heads, sequences = 70, 16, 2
@@ -492,11 +501,11 @@ print(grid)  # (3, 16, 2)；这个公式没有使用 BLOCK_N
 
 这个任务处理的是 **32 个 token 各自的 128 维 Q 向量**，并写出对应的 32 个输出向量。长度为 34 的序列，第二块只有 2 个有效 token，第三块没有有效 token。
 
-“其余保持不动”可以理解为：**这个任务固定了序列和 Q 头，只切 Q 的 token 范围。** 但 KV 不是完全不动或只取同编号的一块；任务还会按实现设定的 KV 块大小，读取对应序列的 K/V 块来完成注意力计算。【([triton-lang.org](https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html?trk=article-ssr-frontend-pulse_little-text-block))】
+“其余保持不动”可以理解为：**这个任务固定了序列和 Q 头，只切 Q 的 token 范围。** 但 KV 不是完全不动或只取同编号的一块；任务还会按实现设定的 KV 块大小，读取对应序列的 K/V 块来完成注意力计算（参考 [Triton Fused Attention 教程](https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html)）。
 
 #### 和真实 vLLM 的区别
 
-这描述的是你这份 mini-vLLM 的 grid 映射，不能直接当成真实 vLLM 的固定规则。例如，当前 vLLM `main` 分支的 Triton attention 后端中，源码注释给出的一个二维 kernel grid 是 `(num_q_blocks, num_heads_kv)`，并且在特定条件下会选择三维 kernel。
+上述映射仅对应这份 mini-vLLM 实现，不能直接当成真实 vLLM 的固定规则。例如，当前 vLLM `main` 分支的 Triton attention 后端中，源码注释给出的一个二维 kernel grid 是 `(num_q_blocks, num_heads_kv)`，并且在特定条件下会选择三维 kernel。
 
 
 ### PagedAttention
@@ -719,9 +728,6 @@ def store_kvcache_kernel(...):
 
 
 这里 **`program_id(0)` 的 `0` 表示“查询第 0 个坐标轴”，不是“获取第 0 个 program”**。同一行代码在不同 program 中执行，便会得到各自的坐标。
-
-
-## RoPE
 
 
 ## Profiling 方法与实验设计

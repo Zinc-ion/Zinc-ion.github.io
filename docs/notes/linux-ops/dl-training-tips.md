@@ -12,456 +12,359 @@ order: 8
 ---
 # 深度学习远程训练实用技巧：后台托管、显存残留清理与环境速查
 
-无法复制加载中的内容
+## 0. pip 换源
 
-## 0.pip 换源
+参考：[Python 修改 pip 源为国内源 - 博客园](https://www.cnblogs.com/137point5/p/15000954.html)
 
-    [Python 修改 pip 源为国内源 - 点点米饭 - 博客园](https://www.cnblogs.com/137point5/p/15000954.html)
+### 1. 临时换源
 
-    1.临时换源：
+```bash
+# 清华源
+pip install markdown -i https://pypi.tuna.tsinghua.edu.cn/simple
 
-        #清华源pip install markdown -i https://pypi.tuna.tsinghua.edu.cn/simple#
+# 阿里源
+pip install markdown -i https://mirrors.aliyun.com/pypi/simple/
 
-        阿里源pip install markdown -i https://mirrors.aliyun.com/pypi/simple/
+# 腾讯源
+pip install markdown -i http://mirrors.cloud.tencent.com/pypi/simple
 
-        \# 腾讯源pip install markdown -i http://mirrors.cloud.tencent.com/pypi/simple
+# 豆瓣源
+pip install markdown -i http://pypi.douban.com/simple/
+```
 
-        \# 豆瓣源pip install markdown -i http://pypi.douban.com/simple/
+### 2. 永久换源
 
-    2.永久换源：
+```bash
+# 阿里源
+pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/
 
-        \# 阿里源pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/
+# 清华源
+pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
 
-        \# 清华源pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+# 腾讯源
+pip config set global.index-url http://mirrors.cloud.tencent.com/pypi/simple
 
-        \# 腾讯源pip config set global.index-url http://mirrors.cloud.tencent.com/pypi/simple
+# 换回默认源
+pip config unset global.index-url
+```
 
-    \# 换回默认源
+## 1. 后台运行
 
-        pip config unset global.index-url
+### 使用 `nohup`
 
+`nohup` 全称为 no hang up（不挂起），配合输出重定向即可将训练任务托管到后台运行：
 
-## 1.后台运行
+```bash
+nohup python pretrain.py > train.log 2>&1 &
+```
 
-###     使用nohup：
-
-        nohup全称为no hang up(不挂起）
-
-        使用命令前缀 ：`nohup`
-
-        `nohup python pretrain.py > train.log 2>&1 &`
-
-        这样任务就会在后台运行，并将标准输出与报错持续写入日志文件。
+这样任务会在后台持续运行，并将标准输出与标准错误写入日志文件。
 
 注意：后台非交互运行无法手动输入 Weights & Biases API Key，建议提前通过环境变量注入（切勿硬编码进代码或提交至仓库）：
 
-```Bash
+```bash
 export WANDB_API_KEY="<YOUR_WANDB_API_KEY>"
 ```
 
 代码中无需额外修改，`wandb` 会自动读取该环境变量。
 
-### 更推荐使用screen
+### 更推荐使用 `screen` / `tmux`
 
-《Linux Screen使用方法》
+长时间训练任务更推荐用终端复用器托管（如 `screen` 或 `tmux`，后者详细用法见 [远程训练必备：tmux 会话管理与 Linux 系统盘清理扩容](/notes/linux-ops/tmux-and-disk-cleanup)），断开 SSH 后仍可随时重连查看实时输出。
 
+## 2. 有时终止进程后，显存仍然占用，应对方法
 
-## 2.有时终止进程后，显存仍然占用，应对方法
+### 0. 若报错 `bash: fuser: command not found`
 
-    【cuda】释放cuda显存及进程_cuda释放显存-CSDN博客
+在 Ubuntu 上先安装 `psmisc`：
 
-    0.若报错bash: fuser: command not found
+```bash
+apt-get install psmisc
+```
 
-        apt-get install psmisc
+### 1. 查看当前 CUDA 所有进程
 
-        先用Ubuntu的aptget安装
+- **方法 1**：使用 `nvidia-smi`，查看当前可见的工作进程 PID。
+- **方法 2**：使用 `fuser -v /dev/nvidia*`，查看所有占用设备句柄的进程 PID（包括 `nvidia-smi` 中已看不到但仍占着显存的僵尸/孤儿进程）。
 
+### 2. 杀死进程
 
-    1. 查看当前cuda所有进程
+- **逐个关闭**：`kill -9 <PID>`，将占用 CUDA 的进程逐一终止。
+- **批量释放**：`fuser -k /dev/nvidia*`，一行命令清理所有占用 GPU 设备的进程（多用户共享机器上慎用，避免误杀他人任务）。
 
-        方法1：使用nvidia-smi，查看当前在工作的所有进程PID
-
-        方法2：使用fuser -v /dev/nvidia\*，查看当前在工作的所有进程，及占用显存的进程PID
-
-        使用方法2，能够查看nvidia-smi中占据显存，但是不工作，并且看不到的进程PID
-
-
-    2. 杀死进程
-
-        方法1：逐个关闭方法，即使用kill -9 PID，将占用cuda的进程逐一杀死；
-
-        方法2：关闭所有占据cuda显存的进程，fuser -k /dev/nvidia\*
-
-        使用方法2，能够一行命令，释放所有占据显存的进程，比较方便。
-
-
-## 3.配置argparse
+## 3. 配置 `argparse`
 
 ![图 2](/images/dl-training-tips/img-2.png)
 
-    [argparse 命令行选项、参数和子命令解析器 - 知乎](https://zhuanlan.zhihu.com/p/133285373)
+参考：[argparse 命令行选项、参数和子命令解析器 - 知乎](https://zhuanlan.zhihu.com/p/133285373)
 
-    argparse是Python标准库中推荐的命令行解释器，在一个鲁棒的程序中，对程序中参数的修改肯定不会去代码中修改，会通过argparse的方法或者log文件的方法
+`argparse` 是 Python 标准库推荐的命令行参数解析器。在可复现的训练脚本中，超参数应优先通过命令行或配置文件传入，而不是直接硬编码在源码中。
 
-    运行时更改数值：
+运行时直接通过 `--<参数名> <值>` 覆盖默认配置：
 
-        nohup python pretrain.py --epochs 2 --batch_size 84 --accumulation_steps 2 --learning_rate 5e-4
+```bash
+nohup python pretrain.py --epochs 2 --batch_size 84 --accumulation_steps 2 --learning_rate 5e-4 > train.log 2>&1 &
+```
 
-        直接 --xxx 12 即可对xxx更改值为12
+## 4. Linux 压缩与解压缩
 
+常用 `zip` / `unzip` 命令示例：
 
-## 4.linux压缩解压缩
+```bash
+# 递归压缩目录或文件
+zip -r test.zip file
 
-《Linux 命令》
+# 解压文件
+unzip test.zip
+```
 
-    zip 命令
+其中 `-r` 表示递归处理子目录。
 
-    示例：
+## 5. 显存占用相关
 
-    \# 压缩文件zip -r test.zip file# 解压文件unzip test.zip
+训练模型所需的显存不仅与模型参数规模有关，还与 `batch_size` 密切相关，主要来自三部分：
 
-    释义：
+1. **前向传播中的中间激活值**
+   - 每个 batch 中的样本都需要存储其在网络中各层的中间激活值；
+   - 这些激活值用于反向传播计算梯度；
+   - 激活值的内存占用与 `batch_size` 成正比。
+2. **梯度存储**
+   - 反向传播时需要计算并缓存参数梯度；
+   - 中间计算过程中的梯度临时开销随批大小与模型结构增长。
+3. **优化器状态**
+   - 这部分内存与模型参数量有关，与 `batch_size` 无关；
+   - 例如 Adam / AdamW 需要为每个可训练参数额外维护一阶矩与二阶矩状态。
 
-    -r : 递归处理
+总显存占用可以粗略估算为：
 
+$$\text{总显存} \approx \text{模型参数} + \text{优化器状态} + \text{梯度} + \text{batch\_size} \times \text{单样本激活值}$$
 
-## 5.显存占用相关
+常见显存优化手段：
 
-    训练模型所需的显存不仅与模型参数规模有关，还与batch size密切相关。主要有以下几个原因：
+1. 减小 `batch_size`；
+2. 使用梯度累积（Gradient Accumulation）；
+3. 使用混合精度训练（FP16 / BF16）；
+4. 使用梯度检查点（Gradient Checkpointing），以重算时间换取显存空间。
 
-        1. 前向传播中的中间激活值
+### 训练过程中每个 batch 的显存生命周期
 
-               \- 每个batch中的样本都需要存储其在网络中各层的中间激活值
+训练过程中显存使用是动态复用的，单个迭代步主要遵循以下流程：
 
-               \- 这些激活值用于反向传播计算梯度
+- **前向传播时**：
+  - 加载当前 batch 的输入数据；
+  - 计算并临时保留当前计算图所需的各层中间激活值。
+- **反向传播时**：
+  - 基于保留的激活值计算并累积当前 batch 的参数梯度；
+  - 随反向传播推进，不再需要的激活张量逐步释放。
+- **参数更新后**：
+  - 执行 `optimizer.step()` 完成参数更新；
+  - 执行 `optimizer.zero_grad()` 清空当前梯度，释放对应显存，为下一个 batch 腾出空间。
 
-               \- 激活值的内存占用与batch size成正比
+> **补充说明**：
+> - 使用**梯度累积**时，梯度会在多个 micro-batch 之间持续累加，直到达到累积步数并执行 `optimizer.step()` 与 `optimizer.zero_grad()` 后才清空；
+> - 使用**梯度检查点**时，部分中间激活在前向阶段不常驻显存，而是在反向阶段按需重新前向计算；
+> - 因此在 `nvidia-smi` 中观察到的显存周期性波动，本质上就是这套动态分配与缓存池复用机制的体现。
 
-        2. 梯度存储
+## 6. 实时查看服务器 GPU 情况
 
-               \- 反向传播时需要为每个batch中的样本计算梯度
+可以新开一个终端，使用 `watch` 持续刷新显卡状态：
 
-               \- 梯度信息的存储空间也与batch size成正比
+```bash
+watch -n 1 nvidia-smi
+```
 
-        3. 优化器状态
+## 7. 在 `train_epoch` 循环训练部分显式切换训练模式
 
-               \- 这部分内存与模型参数量有关，与batch size无关
+在进入训练循环前，务必调用 `model.train()`，确保 Dropout、BatchNorm 等层处于训练行为：
 
-               \- 如Adam等优化器需要为每个参数存储额外的状态（如动量和方差）
-
-
-    以您的SpongeBob模型为例，主要的显存占用来自：
-
-    因此，总显存占用可以粗略表示为：
-
-        **总显存 ≈ 模型参数存储 + batch_size \* (激活值存储 + 梯度存储)**
-
-    为了优化显存使用，您可以：
-
-        1. 减小batch size
-
-        2. 使用梯度累积
-
-        3. 使用混合精度训练（如FP16）
-
-        4. 使用梯度检查点（gradient checkpointing）以空间换时间
-
-
-    就是说，模型训练时，只会存当前一个batch的激活值和梯度用于更新，进入下一个batch时就会清除掉上一个batch的激活值和梯度吗？是的，你理解得对。在训练过程中，显存的使用是动态的，主要遵循以下流程：
-
-        前向传播时 ：
-
-            \- 加载当前batch的数据
-
-            \- 计算并临时存储该batch的激活值（如你代码中的各层输出）
-
-        反向传播时 ：
-
-            \- 累积当前batch的梯度
-
-            \- 使用存储的激活值计算梯度
-
-        参数更新后 ：
-
-            \- 清除当前batch的激活值
-
-            \- 清除当前batch的梯度
-
-            \- 释放相关显存
-
-
-        **这个过程是自动的，PyTorch会在每次 optimizer.step() 和 optimizer.zero_grad() 后自动处理内存的释放。**
-
-
-        特别说明：
-
-            1. 如果使用梯度累积（gradient accumulation），梯度会在多个batch之间保留，直到执行 optimizer.step()
-
-            2. 如果使用梯度检查点（gradient checkpointing），部分激活值会被主动释放，需要时重新计算，这样可以节省显存但会增加计算时间
-
-            所以当你看到显存占用波动时，这正是由于这种动态的内存管理机制造成的。每个batch处理完后，相关的临时数据都会被释放，为下一个batch腾出空间。
-
-
-## 6.实时查看服务器gpu情况
-
-    可以新开一个终端，使用命令来持续查看显卡情况
-
-   ` watch nvidia-smi`
-
-
-## 7.在train_epoch循环训练部分，最开始一定要将模型调整为训练模式
-
-       model.train()  # 确保模型处于训练模式
+```python
+model.train()  # 确保模型处于训练模式
+```
 
 ![图 3](/images/dl-training-tips/img-3.png)
 
-## 8.模型下载：
+## 8. 模型下载
 
-    [如何快速下载huggingface模型——全方法总结 - 知乎](https://zhuanlan.zhihu.com/p/663712983?s_r=0)
+参考：[如何快速下载 Hugging Face 模型——全方法总结 - 知乎](https://zhuanlan.zhihu.com/p/663712983)
 
-###     1.更改为国内镜像
+### 1. 更改为国内镜像
 
-        设置 HF_ENDPOINT 环境变量
-
-            HF_ENDPOINT 该变量是 HF 相关库官方支持的一个环境变量，设置后，相关库会尊重该变量指定的主机名，替换 huggingface.co 域名进行模型、数据集的下载和上传，从而做到无需修改python的transformers代码，即可利用上镜像站来加载模型。具体支持以下库：
-
-            huggingface-cli
-
-            snapshot_download
-
-            from_pretrained
-
-            hf_hub_download
-
-            timm.create_model
-
-
-        以下介绍各种环境下如何设置环境变量，以及如何将环境变量的配置命令写入到终端的配置文件中，使得终端自动加载该环境变量，免去每次手动执行命令的麻烦。
+设置 `HF_ENDPOINT` 环境变量后，`huggingface-cli`、`snapshot_download`、`from_pretrained`、`hf_hub_download`、`timm.create_model` 等官方生态接口都会自动替换默认域名为镜像站，无需修改源码。
 
 ![图 4](/images/dl-training-tips/img-4.png)
 
-                Linux 写入到\~/.bashrc中：
+- **Linux（写入 `~/.bashrc`）**：
 
-```Bash
+```bash
 export HF_ENDPOINT="https://hf-mirror.com"
 echo 'export HF_ENDPOINT="https://hf-mirror.com"' >> ~/.bashrc
 ```
 
-                Mac OS 写入到 \~/.zshrc 中：
+- **macOS（写入 `~/.zshrc`）**：
 
-                   ` echo 'export HF_ENDPOINT="``https://hf-mirror.com``"' >> ~/.zshrc`
+```bash
+echo 'export HF_ENDPOINT="https://hf-mirror.com"' >> ~/.zshrc
+```
 
+- **Windows PowerShell**：
 
-                Windows Powershell
+```powershell
+$env:HF_ENDPOINT = "https://hf-mirror.com"
+# 写入 PowerShell Profile 实现永久生效
+Add-Content -Path $PROFILE -Value '$env:HF_ENDPOINT = "https://hf-mirror.com"'
+```
 
-                    `$env:HF_ENDPOINT = "``https://hf-mirror.com``"`  
-                    用以下命令写入到 \~\Documents\WindowsPowerShellMicrosoft.PowerShell_profile.ps1 中：  
-                    `Add-Content -Path $PROFILE -Value '$env:HF_ENDPOINT = "``https://hf-mirror.com``"'`
+- **Python 脚本内设置**（须在 `import` Hugging Face 相关库之前执行）：
 
+```python
+import os
 
-                Python
+os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
+```
 
-                    `import os`
+#### 1.1 安装 `huggingface-cli` 依赖
 
-                    `os.environ['HF_ENDPOINT'] = '``https://hf-mirror.com``'`
+```bash
+pip install -U huggingface_hub
+```
 
-                    注意os.environ得在import huggingface库相关语句之前执行。
-
-
-####     1.1下载huggingface-cli依赖
-
-        安装依赖
-
-        `pip install -U huggingface_hub`
-
-
-###     2.使用官方cli工具下载
-
-        使用huggingface官方cli下载
+### 2. 使用官方 CLI 工具下载
 
 ![图 5](/images/dl-training-tips/img-5.png)
 
+### 3. 常用下载命令
 
-###     3.一般下载命令
+```bash
+huggingface-cli download --resume-download <org>/<model-name> --local-dir <local-dir>
+```
 
-        `huggingface-cli download --resume-download aaaa/model-name --local-dir aaaa/model-name`
+常用参数说明：
 
-            \- huggingface-cli ：Hugging Face官方命令行工具
+- `huggingface-cli`：Hugging Face 官方命令行工具；
+- `download`：下载子命令；
+- `--resume-download`：支持断点续传（`huggingface_hub >= v0.23.0` 已弃用该参数，现默认开启断点续传）；
+- `--local-dir`：指定本地保存目录路径。
 
-            \- download ：子命令，表示下载操作
+新版可直接简写为：
 
-            \- --resume-download ：支持断点续传（如果下载中断，可以自动继续）
+```bash
+huggingface-cli download <org>/<model-name> --local-dir <local-dir>
+```
 
-            \- BAAI/bge-reranker-v2-m3 ：北京智源研究院（BAAI）发布的第三代多语言重排序模型
+### 4. Windows 与 Linux 设置环境变量的区别
 
-            \- --local-dir ：指定本地保存目录路径
+`export` 是 Linux / macOS 的 shell 命令，在 Windows CMD 中需改用 `set`，在 PowerShell 中改用 `$env:VAR = "value"`。
 
-            可选参数 --resume-download （已废弃）
+另可参考：[AutoDL 服务器使用 Xshell 和 Xftp 进行文件和数据上传 - CSDN](https://blog.csdn.net/weixin_46524818/article/details/135982966)
 
-                【更新：huggingface_hub v0.23.0 已弃用 --resume-download参数，现在默认断点续传】
+## 9. 使用 FileZilla 传输文件
 
-                通过添加该参数，huggingface-cli的下载可断点续传，可以恢复上次因主动取消或网络波动异常退出的未完成的下载。
+FileZilla 初始化界面窗口布局：
 
-
-            `huggingface-cli download  aaaa/model-name --local-dir aaaa/model-name`
-
-
-###     4.从镜像源下载
-
-        export命令是Linux系统命令用来设置或显示环境变量
-
-        windows系统中没有这个命令
-
-        我们可以使用set命令来替代
-
-
-autodl 无卡开机以及使用xshell连接
-
-    [配置分享 | AutoDL服务器使用Xshell和Xftp进行文件和数据上传_xshell传文件到autodl-CSDN博客](https://blog.csdn.net/weixin_46524818/article/details/135982966)
-
-
-## 9.使用fileZilla传输文件
-
- FileZilla初始化界面窗口布局
-
-(1) 工具栏
-
-
-(2) 快速连接栏
-
-
-(3) 消息日志：显示传输和连接相关的消息。
-
-
-(4) 本地窗格：显示本地文件和目录，即您正在使用 FileZilla 的 PC 上的内容。
-
-
-(5) 服务器窗格：显示您连接到的服务器上的文件和目录。
-
-
-(6) 传输队列：列出待传输和已传输的文件。
+1. 工具栏
+2. 快速连接栏
+3. 消息日志：显示传输和连接相关的消息。
+4. 本地窗格：显示本地文件和目录，即本地 PC 上的内容。
+5. 服务器窗格：显示远程服务器上的文件和目录。
+6. 传输队列：列出待传输和已传输的文件。
 
 ![图 6](/images/dl-training-tips/img-6.png)
 
-###### **FileZilla客户端连接到服务器**
+### FileZilla 客户端连接到服务器
 
-###### 1. **添加站点连接到服务器**
+#### 1. 添加站点连接到服务器
 
-(1) **点击文件->站点管理器或者直接点击站点管理器快捷键**
+(1) 点击「文件 -> 站点管理器」或使用快捷键打开站点管理器：
 
 ![图 7](/images/dl-training-tips/img-7.png)
 
-(2) **添加新站点**
+(2) 添加新站点：
 
 ![图 8](/images/dl-training-tips/img-8.png)
 
-(3) **连接成功**
+(3) 连接成功：
 
 ![图 9](/images/dl-training-tips/img-9.png)
 
-###### 2. **使用快速连接栏连接到服务器**
+#### 2. 使用快速连接栏连接到服务器
 
-在快速连接栏的
+在快速连接栏依次填写：
 
-主机：输入服务器地址
-
-用户名：输入用户名，服务器用户名
-
-密码：输入密码，服务器密码
-
-端口：输入服务器的舰艇端口，FTP的默认值为21，[SFTP](https://so.csdn.net/so/search?q=SFTP&spm=1001.2101.3001.7020)的默认值为22
+- **主机**：服务器地址
+- **用户名**：服务器用户名
+- **密码**：服务器密码
+- **端口**：服务器监听端口（FTP 默认 `21`，SFTP 默认 `22`）
 
 ![图 10](/images/dl-training-tips/img-10.png)
 
-###### **服务器连接成功**
+服务器连接成功界面：
 
 ![图 11](/images/dl-training-tips/img-11.png)
 
-### **FileZilla客户端的书签管理**
+### FileZilla 客户端的书签管理
 
-书签管理可以实现本地目录和主机目录之间的同步功能。
+书签管理可以实现本地目录和主机目录之间的同步浏览。
 
-###### 1. **添加书签，点击“书签”=》“添加书签”**
+1. **添加书签**：点击「书签 -> 添加书签」
 
 ![图 12](/images/dl-training-tips/img-12.png)
 
-###### 2. **新建书签**
-
-类型：选择“特定站点书签”
-
-名字：可以用项目的名字命名，用于标识
-
-本地目录：是本地项目地址
-
-远程目录：是服务器上项目地址
-
-使用同步浏览：勾选上
-
-目录对比：勾选上
+2. **新建书签**：
+   - 类型：选择「特定站点书签」
+   - 名字：可用项目名命名便于识别
+   - 本地目录：本地项目路径
+   - 远程目录：服务器项目路径
+   - 勾选「使用同步浏览」与「目录对比」
 
 ![图 13](/images/dl-training-tips/img-13.png)
 
 ![图 14](/images/dl-training-tips/img-14.png)
 
-###### 3. **添加成功**
+3. **添加成功**
 
 ![图 15](/images/dl-training-tips/img-15.png)
 
-###### 4. **书签的使用**
-
-当连接到远程主机后，可使用书签实现目录同步浏览，避免繁琐的目录选择
+4. **书签的使用**：连接到远程主机后，可直接切换书签实现本地与远程目录同步浏览，避免繁琐的目录跳转。
 
 ![图 16](/images/dl-training-tips/img-16.png)
 
 ![图 17](/images/dl-training-tips/img-17.png)
 
+### AutoDL 连接实践
 
-### AutoDL连接实践
-
-安装后启动界面为：
+安装后启动界面：
 
 ![图 18](/images/dl-training-tips/img-18.png)
 
-复制自己实例的SSH指令，比如：`ssh -p 50762 ``root@region-2.autodl.com`
+复制云实例提供的 SSH 连接指令，例如：`ssh -p <PORT> root@<AUTODL_HOST>`，其中：
 
-> 在`ssh -p 50762 root@region-2.autodl.com`命令中， 各个参数的含义为：
-> 
-> 用户名：root
-> 
-> HOST： region-2.autodl.com
-> 
-> 端口号：50762
+> - 用户名：`root`
+> - HOST：`<AUTODL_HOST>`
+> - 端口号：`<PORT>`
 
-从[File] - [Site Manager]打开下面的弹窗。
-
-注意：要选择SFTP协议。
+从「File -> Site Manager」打开配置弹窗，协议选择 **SFTP**：
 
 ![图 19](/images/dl-training-tips/img-19.png)
 
-
 ![图 20](/images/dl-training-tips/img-20.png)
 
-接下来就可以拖拉拽传输文件/文件夹了
+连接成功后即可直接拖拉拽传输文件或文件夹。
 
+## 10. 指定程序在第二张 A100 上运行
 
-## 指定程序在第二张A100上运行
-
-这是在Linux环境下指定GPU最常用、最标准的方法。它通过在运行命令前设置一个名为 `CUDA_VISIBLE_DEVICES` 的环境变量，来告诉您的程序哪些GPU是“可见”的。
+在 Linux 环境下指定单卡或多卡最标准的方式是在运行命令前设置 `CUDA_VISIBLE_DEVICES` 环境变量，控制进程可见的物理 GPU 列表。
 
 **操作步骤：**
 
-1. **清理GPU**：在运行前，请先用 `nvidia-smi` 和 `kill -9 <PID>` 确保没有残留进程。
-2. **修改运行命令**：在您正常的 `python` 命令前，加上 `CUDA_VISIBLE_DEVICES=1`。GPU的编号通常从0开始，所以第二张卡的编号是 `1`。
-3. Bash
+1. **清理 GPU**：运行前先用 `nvidia-smi` 和 `kill -9 <PID>` 确认目标卡上无残留进程。
+2. **指定设备编号**：GPU 编号从 `0` 开始，第二张物理卡的编号为 `1`。
 
-```Plain Text
-# 运行节点1在第二张GPU (ID为1)上  加上-u 无缓冲输出
+```bash
+# 在第二张 GPU (ID=1) 上运行，加 -u 关闭 Python stdout 缓冲便于实时看日志
 CUDA_VISIBLE_DEVICES=1 python -u main.py --node_id 1 > node_1_log.txt
 
-# 运行节点2在第二张GPU (ID为1)上
+# 同一张卡上启动第二个进程（视显存余量而定）
 CUDA_VISIBLE_DEVICES=1 python main.py --node_id 2 > node_2_log.txt
-
-# ...以此类推
 ```
 
-**工作原理**：当您设置了 `CUDA_VISIBLE_DEVICES=1` 后，对于即将运行的Python程序来说，它会认为整个系统里**只有一块GPU**，并且这块GPU的编号是 `0`。因此，您代码中 `torch.device("cuda:0")` 的部分会自然而然地指向您指定的第二张物理GPU（A100 at index 1）。这是一种非常巧妙且灵活的方式，完全不需要改动代码。
+**工作原理**：设置 `CUDA_VISIBLE_DEVICES=1` 后，该进程视角内只存在一块可见 GPU，且其逻辑编号被重新映射为 `0`。因此代码中 `torch.device("cuda:0")` 会自动落在第二张物理卡（物理 index 1）上，无需修改源码。
