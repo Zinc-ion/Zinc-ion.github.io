@@ -1,0 +1,277 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 664" width="1160" height="664">
+  <defs>
+    <linearGradient id="bgPaper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="hdrTier1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2c698a"/>
+    </linearGradient>
+    <linearGradient id="hdrTier2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#a87022"/>
+    </linearGradient>
+    <linearGradient id="hdrTier3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#317358"/>
+    </linearGradient>
+    <pattern id="savedHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#ebf5ef"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#cde5d7" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1160" height="664" rx="8" fill="url(#bgPaper)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Top Editorial Rule & Title -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="19.5" font-weight="700" fill="#1c1917">LLM 推理 Profiling 三层工具链分工与优化后瓶颈迁移全景</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" fill="#6b655e">框架算子 → 系统时间轴 → 硬件 PMU 渐进下钻 · 单卡 RTX 4090 (SM89) 长上下文原生 MTP (K=3) Formal Trace 前后拆解</text>
+  <line x1="24" y1="76" x2="1136" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- ==================== PART A: 3-TIER PROFILING TOOLCHAIN ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="88" width="268" height="24" rx="4" fill="#efeae0" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="158" y="104" text-anchor="middle" font-size="11.5" font-weight="700" fill="#292524">PART A · 三层 Profiling 工具分工与观测边界</text>
+    <text x="1136" y="104" text-anchor="end" font-size="11" fill="#78716c">自顶向下原则：先锁定模块占比与系统气泡，最后仅对热点 Kernel 采硬件计数器</text>
+
+    <!-- Tier 1: PyTorch Profiler -->
+    <rect x="24" y="122" width="342" height="190" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <rect x="24" y="122" width="342" height="40" rx="6" fill="url(#hdrTier1)"/>
+    <rect x="24" y="152" width="342" height="10" fill="url(#hdrTier1)"/>
+    <text x="40" y="140" font-size="13.5" font-weight="700" fill="#ffffff">Tier 1 · PyTorch Profiler</text>
+    <text x="352" y="140" text-anchor="end" font-size="10.5" fill="#d9eaf3">开销：中高</text>
+    <text x="40" y="155" font-size="10.5" fill="#d9eaf3">框架算子级 · Python 语义 ↔ GPU Kernel 映射</text>
+
+    <circle cx="40" cy="182" r="3" fill="#1e4e68"/>
+    <text x="50" y="186" font-size="11.5" font-weight="700" fill="#1c1917">看什么：</text>
+    <text x="98" y="186" font-size="11.5" fill="#292524">每步算子耗时占比、调用次数、模块归属</text>
+
+    <circle cx="40" cy="208" r="3" fill="#1e4e68"/>
+    <text x="50" y="212" font-size="11.5" font-weight="700" fill="#1c1917">解决谁：</text>
+    <text x="98" y="212" font-size="11" fill="#292524">快速拆出 Top 热点（draft lm_head / MoE）</text>
+
+    <circle cx="40" cy="234" r="3" fill="#8c2d19"/>
+    <text x="50" y="238" font-size="11.5" font-weight="700" fill="#8c2d19">局限性：</text>
+    <text x="98" y="238" font-size="11.5" fill="#57534e">自身有插桩开销；不含硬件 PMU 带宽计数</text>
+
+    <rect x="36" y="258" width="318" height="42" rx="4" fill="#e5eff4" stroke="#bfd3df" stroke-width="1"/>
+    <text x="48" y="275" font-size="10.5" font-weight="700" fill="#1e4e68">典型动作 · 导出 Chrome Trace → Perfetto 框选单步</text>
+    <text x="48" y="292" font-size="10.5" fill="#334155">定位 247 次回退 GEMM 与 3× draft lm_head (21.4%)</text>
+
+    <!-- Arrow 1 -> 2 -->
+    <text x="387.5" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#8a5a18">查气泡</text>
+    <line x1="368" y1="212" x2="399" y2="212" stroke="#8a5a18" stroke-width="2"/>
+    <polygon points="397,207 407,212 397,217" fill="#8a5a18"/>
+
+    <!-- Tier 2: Nsight Systems (nsys) -->
+    <rect x="409" y="122" width="342" height="190" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <rect x="409" y="122" width="342" height="40" rx="6" fill="url(#hdrTier2)"/>
+    <rect x="409" y="152" width="342" height="10" fill="url(#hdrTier2)"/>
+    <text x="425" y="140" font-size="13.5" font-weight="700" fill="#ffffff">Tier 2 · Nsight Systems (nsys)</text>
+    <text x="737" y="140" text-anchor="end" font-size="10.5" fill="#fcecd2">开销：极低</text>
+    <text x="425" y="155" font-size="10.5" fill="#fcecd2">系统时间轴级 · CPU / Stream / CUDA Graph 全栈</text>
+
+    <circle cx="425" cy="182" r="3" fill="#8a5a18"/>
+    <text x="435" y="186" font-size="11.5" font-weight="700" fill="#1c1917">看什么：</text>
+    <text x="483" y="186" font-size="11.5" fill="#292524">CPU 线程、CUDA Stream 重叠、Graph Launch</text>
+
+    <circle cx="425" cy="208" r="3" fill="#8a5a18"/>
+    <text x="435" y="212" font-size="11.5" font-weight="700" fill="#1c1917">解决谁：</text>
+    <text x="483" y="212" font-size="11.5" fill="#292524">排驱动气泡、隐式同步、跨流竞争与通信等待</text>
+
+    <circle cx="425" cy="234" r="3" fill="#8c2d19"/>
+    <text x="435" y="238" font-size="11.5" font-weight="700" fill="#8c2d19">局限性：</text>
+    <text x="483" y="238" font-size="11.5" fill="#57534e">默认不采集单核内部 DRAM 吞吐与指令发射率</text>
+
+    <rect x="421" y="258" width="318" height="42" rx="4" fill="#f5e7cf" stroke="#dec296" stroke-width="1"/>
+    <text x="433" y="275" font-size="10.5" font-weight="700" fill="#8a5a18">推荐命令 · 关联 CUDA / NVTX / 操作系统线程</text>
+    <text x="433" y="292" font-family="Consolas, Menlo, monospace" font-size="10" fill="#44403c">nsys profile --trace=cuda,nvtx,osrt -o trace ...</text>
+
+    <!-- Arrow 2 -> 3 -->
+    <text x="772.5" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#245642">钻单核</text>
+    <line x1="753" y1="212" x2="784" y2="212" stroke="#245642" stroke-width="2"/>
+    <polygon points="782,207 792,212 782,217" fill="#245642"/>
+
+    <!-- Tier 3: Nsight Compute (ncu) -->
+    <rect x="794" y="122" width="342" height="190" rx="6" fill="#eff6f2" stroke="#b0d1c2" stroke-width="1.2"/>
+    <rect x="794" y="122" width="342" height="40" rx="6" fill="url(#hdrTier3)"/>
+    <rect x="794" y="152" width="342" height="10" fill="url(#hdrTier3)"/>
+    <text x="810" y="140" font-size="13.5" font-weight="700" fill="#ffffff">Tier 3 · Nsight Compute (ncu)</text>
+    <text x="1122" y="140" text-anchor="end" font-size="10.5" fill="#d3ebe0">开销：极高</text>
+    <text x="810" y="155" font-size="10.5" fill="#d3ebe0">单核 PMU 硬件计数器 · 实测 Roofline 与微架构</text>
+
+    <circle cx="810" cy="182" r="3" fill="#245642"/>
+    <text x="820" y="186" font-size="11.5" font-weight="700" fill="#1c1917">看什么：</text>
+    <text x="868" y="186" font-size="11.5" fill="#292524">dram__bytes、L2 命中率、Tensor Core 活跃</text>
+
+    <circle cx="810" cy="208" r="3" fill="#245642"/>
+    <text x="820" y="212" font-size="11.5" font-weight="700" fill="#1c1917">解决谁：</text>
+    <text x="868" y="212" font-size="11.5" fill="#292524">区分真撞物理带宽墙 vs SM 占用低 / 缓存失真</text>
+
+    <circle cx="810" cy="234" r="3" fill="#8c2d19"/>
+    <text x="820" y="238" font-size="11.5" font-weight="700" fill="#8c2d19">局限性：</text>
+    <text x="868" y="238" font-size="11.5" fill="#57534e">需多次 Kernel 重放，严禁用其绝对耗时评 E2E</text>
+
+    <rect x="806" y="258" width="318" height="42" rx="4" fill="#dceee5" stroke="#b0d1c2" stroke-width="1"/>
+    <text x="818" y="275" font-size="10.5" font-weight="700" fill="#245642">推荐命令 · 精准过滤目标热点核（勿全量采）</text>
+    <text x="818" y="292" font-family="Consolas, Menlo, monospace" font-size="10" fill="#334155">ncu --set full --kernel-name regex:skinny ...</text>
+  </g>
+
+  <!-- Mid Section Divider -->
+  <line x1="24" y1="326" x2="1136" y2="326" stroke="#d8d1c5" stroke-width="1.2" stroke-dasharray="5,4"/>
+
+  <!-- ==================== PART B: BOTTLENECK SHIFT COMPARISON ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="338" width="336" height="24" rx="4" fill="#efeae0" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="192" y="354" text-anchor="middle" font-size="11.5" font-weight="700" fill="#292524">PART B · 单卡长上下文优化前后瓶颈迁移（BS=1 · K=3）</text>
+
+    <rect x="712" y="338" width="424" height="24" rx="4" fill="#dceee5" stroke="#b0d1c2" stroke-width="1"/>
+    <text x="924" y="354" text-anchor="middle" font-size="11.5" font-weight="700" fill="#245642">单步耗时 14.94 → 11.78 ms (-21.2%)  |  draft lm_head 21.4% → 4.2%</text>
+
+    <!-- Row 1 Left Label: Before -->
+    <rect x="24" y="378" width="160" height="52" rx="6" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1.2"/>
+    <text x="104" y="399" text-anchor="middle" font-size="12.5" font-weight="700" fill="#8c2d19">优化前 · 原生基线</text>
+    <text x="104" y="419" text-anchor="middle" font-size="11" font-weight="600" fill="#57534e">14.94 ms/step (GPU 98.4%)</text>
+
+    <!-- Row 1 Stacked Bar (Total = 14.94 ms = 720 px, x=196..916) -->
+    <!-- 1. 3x Draft lm_head: 3.19 ms (21.4%) -> 154 px (196..350) -->
+    <rect x="196" y="378" width="154" height="52" rx="4" fill="#b03e25"/>
+    <text x="273" y="401" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">3× Draft lm_head</text>
+    <text x="273" y="419" text-anchor="middle" font-size="11" fill="#fdebe7">3.19 ms (21.4%)</text>
+
+    <!-- 2. FP8 Routed MoE: 3.64 ms (24.4%) -> 175 px (350..525) -->
+    <rect x="350" y="378" width="175" height="52" fill="#b87a24" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="437.5" y="401" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">FP8 路由 MoE</text>
+    <text x="437.5" y="419" text-anchor="middle" font-size="11" fill="#fef4e4">3.64 ms (24.4%)</text>
+
+    <!-- 3. Target lm_head: 1.08 ms (7.2%) -> 52 px (525..577) -->
+    <rect x="525" y="378" width="52" height="52" fill="#3b7a75" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="551" y="401" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Target</text>
+    <text x="551" y="418" text-anchor="middle" font-size="10" fill="#e2f2f0">1.08ms</text>
+
+    <!-- 4. Backbone BF16 (cuBLAS fallback) + Other: 7.03 ms (47.0%) -> 339 px (577..916) -->
+    <rect x="577" y="378" width="339" height="52" rx="4" fill="#385f78" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="746.5" y="401" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">主干 BF16 (cuBLAS 回退) + Draft 主干 / 注意力 / 尾开销</text>
+    <text x="746.5" y="419" text-anchor="middle" font-size="10.5" fill="#dcebf4">7.03 ms (47.0%) · 切入 Skinny GEMM 净省 0.50 ms</text>
+
+    <!-- Transition Annotations Band (y=432..466) -->
+    <!-- Callout 1: Draft lm_head collapse -->
+    <path d="M 273 430 L 273 440 L 208 440 L 208 465" fill="none" stroke="#b03e25" stroke-width="1.6"/>
+    <polygon points="204,461 208,468 212,461" fill="#b03e25"/>
+    <rect x="220" y="436" width="292" height="22" rx="11" fill="#fdebe7" stroke="#d99686" stroke-width="1"/>
+    <text x="366" y="451" text-anchor="middle" font-size="10.5" font-weight="700" fill="#8c2d19">NVFP4 + 128K：3.19 → 0.50 ms (-84.3%, 4.2%)</text>
+
+    <!-- Callout 2: Backbone BF16 bandwidth wall -->
+    <rect x="524" y="436" width="276" height="22" rx="11" fill="#e5eff4" stroke="#9ec0d4" stroke-width="1"/>
+    <text x="662" y="451" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e4e68">247 次 Skinny GEMM 拉至 874–922 GB/s</text>
+    <line x1="538" y1="458" x2="538" y2="465" stroke="#1e4e68" stroke-width="1.5"/>
+    <polygon points="534,461 538,468 542,461" fill="#1e4e68"/>
+
+    <!-- Row 2 Left Label: After -->
+    <rect x="24" y="468" width="160" height="52" rx="6" fill="#eff6f2" stroke="#b0d1c2" stroke-width="1.2"/>
+    <text x="104" y="489" text-anchor="middle" font-size="12.5" font-weight="700" fill="#245642">优化后 · 合体 K=3</text>
+    <text x="104" y="509" text-anchor="middle" font-size="11.5" font-weight="700" fill="#245642">11.78 ms/step (-21.2%)</text>
+
+    <!-- Row 2 Stacked Bar (Total = 11.78 ms = 568 px, x=196..764; Saved = 3.16 ms = 152 px, x=764..916) -->
+    <!-- 1. 3x Draft lm_head: 0.50 ms (4.2%) -> 24 px (196..220) -->
+    <rect x="196" y="468" width="24" height="52" rx="3" fill="#b03e25"/>
+
+    <!-- 2. FP8 Routed MoE: 3.73 ms (31.7%) -> 180 px (220..400) -->
+    <rect x="220" y="468" width="180" height="52" fill="#b87a24" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="310" y="491" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">① FP8 路由 MoE</text>
+    <text x="310" y="509" text-anchor="middle" font-size="11" font-weight="600" fill="#fef4e4">3.73 ms (31.7% · 新首位)</text>
+
+    <!-- 3. Target lm_head: 1.08 ms (9.2%) -> 52 px (400..452) -->
+    <rect x="400" y="468" width="52" height="52" fill="#3b7a75" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="426" y="491" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">Target</text>
+    <text x="426" y="508" text-anchor="middle" font-size="10" fill="#e2f2f0">1.08ms</text>
+
+    <!-- 4. Backbone BF16 CuteSkinnyGemm: 3.56 ms (30.2%) -> 172 px (452..624) -->
+    <rect x="452" y="468" width="172" height="52" fill="#1e4e68" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="538" y="491" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">② 主干 BF16 带宽墙</text>
+    <text x="538" y="509" text-anchor="middle" font-size="11" fill="#d9eaf3">3.56 ms (30.2%)</text>
+
+    <!-- 5. 3x Draft non-lm_head backbone: 0.84 ms (7.1%) -> 40 px (624..664) -->
+    <rect x="624" y="468" width="40" height="52" fill="#647c90" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="644" y="491" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">Draft</text>
+    <text x="644" y="507" text-anchor="middle" font-size="9.5" fill="#e6edf2">0.84</text>
+
+    <!-- 6. Other (GDN/QSA, HC, tail): 2.07 ms (17.6%) -> 100 px (664..764) -->
+    <rect x="664" y="468" width="100" height="52" fill="#9c9284" stroke="#fcfbf8" stroke-width="1"/>
+    <text x="714" y="491" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">其余开销</text>
+    <text x="714" y="509" text-anchor="middle" font-size="10" fill="#f5f2ed">2.07 ms (17.6%)</text>
+
+    <!-- 7. Saved Reclaimed Time: 3.16 ms -> 152 px (764..916) -->
+    <rect x="764" y="468" width="152" height="52" rx="4" fill="url(#savedHatch)" stroke="#245642" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="840" y="491" text-anchor="middle" font-size="12" font-weight="700" fill="#245642">净节省 3.16 ms</text>
+    <text x="840" y="509" text-anchor="middle" font-size="10.5" font-weight="600" fill="#245642">撬动 K=3 → K=6 红利</text>
+
+    <!-- Time Axis Ruler (y=528..548) -->
+    <line x1="196" y1="532" x2="916" y2="532" stroke="#a8a29e" stroke-width="1"/>
+    <line x1="196" y1="528" x2="196" y2="536" stroke="#78716c" stroke-width="1.2"/>
+    <text x="196" y="547" text-anchor="middle" font-size="10" fill="#78716c">0 ms</text>
+
+    <line x1="341" y1="528" x2="341" y2="536" stroke="#a8a29e" stroke-width="1"/>
+    <text x="341" y="547" text-anchor="middle" font-size="10" fill="#78716c">3 ms</text>
+
+    <line x1="485" y1="528" x2="485" y2="536" stroke="#a8a29e" stroke-width="1"/>
+    <text x="485" y="547" text-anchor="middle" font-size="10" fill="#78716c">6 ms</text>
+
+    <line x1="630" y1="528" x2="630" y2="536" stroke="#a8a29e" stroke-width="1"/>
+    <text x="630" y="547" text-anchor="middle" font-size="10" fill="#78716c">9 ms</text>
+
+    <line x1="764" y1="524" x2="764" y2="537" stroke="#245642" stroke-width="1.5"/>
+    <text x="764" y="548" text-anchor="middle" font-size="10.5" font-weight="700" fill="#245642">11.78 ms</text>
+
+    <line x1="916" y1="524" x2="916" y2="537" stroke="#8c2d19" stroke-width="1.5"/>
+    <text x="918" y="548" text-anchor="end" font-size="10.5" font-weight="700" fill="#8c2d19">14.94 ms</text>
+
+    <!-- Right Summary Card: Bottleneck Shift Diagnosis -->
+    <rect x="930" y="378" width="206" height="170" rx="6" fill="#ffffff" stroke="#d8d1c5" stroke-width="1.2"/>
+    <rect x="930" y="378" width="206" height="28" rx="6" fill="#292524"/>
+    <rect x="930" y="396" width="206" height="10" fill="#292524"/>
+    <text x="1033" y="396" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">新瓶颈排序（11.78 ms）</text>
+
+    <text x="942" y="426" font-size="11" font-weight="700" fill="#8a5a18">① 路由 MoE 跃升首位</text>
+    <text x="942" y="442" font-size="10.5" fill="#57534e">3.73 ms (31.7%) · 缺 SM89 调优</text>
+
+    <text x="942" y="464" font-size="11" font-weight="700" fill="#1e4e68">② 主干 BF16 撞带宽墙</text>
+    <text x="942" y="480" font-size="10.5" fill="#57534e">3.56 ms (30.2%) · 逼近物理上限</text>
+
+    <text x="942" y="502" font-size="11" font-weight="700" fill="#2f6661">③ Target lm_head 凸显</text>
+    <text x="942" y="518" font-size="10.5" fill="#57534e">1.08 ms (9.2%) · &gt; 2× Draft</text>
+
+    <line x1="942" y1="528" x2="1124" y2="528" stroke="#e7e5e4" stroke-width="1"/>
+    <text x="942" y="542" font-size="10" font-weight="600" fill="#8c2d19">纯算子优化触顶 → 降字节 / 动态 K</text>
+
+    <!-- Legend & Detailed Breakdown Row (y=562..612) -->
+    <rect x="24" y="562" width="1112" height="50" rx="5" fill="#f7f4ec" stroke="#e2dcd0" stroke-width="1"/>
+
+    <!-- Row 1 of Legend -->
+    <rect x="38" y="572" width="12" height="12" rx="2" fill="#b03e25"/>
+    <text x="56" y="582" font-size="11" fill="#292524">3× Draft lm_head：3.19 → 0.50 ms (21.4% → 4.2%)</text>
+
+    <rect x="364" y="572" width="12" height="12" rx="2" fill="#b87a24"/>
+    <text x="382" y="582" font-size="11" fill="#292524">FP8 路由 MoE：3.64 → 3.73 ms (占改后 31.7%)</text>
+
+    <rect x="676" y="572" width="12" height="12" rx="2" fill="#1e4e68"/>
+    <text x="694" y="582" font-size="11" fill="#292524">主干 BF16 (CuteSkinnyGemm)：3.56 ms (30.2%)</text>
+
+    <!-- Row 2 of Legend -->
+    <rect x="38" y="593" width="12" height="12" rx="2" fill="#3b7a75"/>
+    <text x="56" y="603" font-size="11" fill="#292524">Target lm_head (完整 248K BF16)：1.08 ms (9.2%)</text>
+
+    <rect x="364" y="593" width="12" height="12" rx="2" fill="#647c90"/>
+    <text x="382" y="603" font-size="11" fill="#292524">3× Draft 非 lm_head 主干：0.84 ms (7.1%)</text>
+
+    <rect x="676" y="593" width="12" height="12" rx="2" fill="#9c9284"/>
+    <text x="694" y="603" font-size="11" fill="#292524">其余（GDN/QSA 注意力、HC、框架尾开销）：~2.07 ms (17.6%)</text>
+  </g>
+
+  <!-- Footer Key Takeaway Bar -->
+  <rect x="24" y="624" width="1112" height="24" rx="4" fill="#efeae0"/>
+  <text x="580" y="640" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" fill="#57534e">核心规律：每一轮有效优化都会触发瓶颈重排（Amdahl 效应）— 必须重抓改后 Trace 重新定价下一步 ROI，切忌按旧热点惯性调优</text>
+</svg>

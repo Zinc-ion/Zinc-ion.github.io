@@ -1,0 +1,301 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 620" width="1160" height="620">
+  <defs>
+    <linearGradient id="bgPaperAttn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="hdrBlueA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2c698a"/>
+    </linearGradient>
+    <linearGradient id="hdrBlueB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#356882"/>
+      <stop offset="100%" stop-color="#48829e"/>
+    </linearGradient>
+    <linearGradient id="hdrAmberA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#a87022"/>
+    </linearGradient>
+    <linearGradient id="hdrCrimsonA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c2d19"/>
+      <stop offset="100%" stop-color="#b03e25"/>
+    </linearGradient>
+    <linearGradient id="hdrGreenA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#317358"/>
+    </linearGradient>
+    <linearGradient id="hdrDarkA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#292524"/>
+      <stop offset="100%" stop-color="#44403c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1160" height="620" rx="8" fill="url(#bgPaperAttn)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Editorial Header -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">主流 Attention 架构演进与 KV / 状态存储机制全景对比</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">从压缩 KV 头数（MHA → MQA → GQA）到低秩吸收（MLA），再跃迁至常数状态（GDN）与 3:1 Hybrid + FP8 KV</text>
+  <line x1="24" y1="76" x2="1136" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- Section 1 Track Tag -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="84" width="490" height="20" rx="4" fill="#efeae0"/>
+    <text x="34" y="98" font-size="11" font-weight="700" fill="#44403c">第一主线 · Softmax Attention 的 KV 压缩演进（存储仍随序列长度 S 线性增长 O(S)）</text>
+  </g>
+
+  <!-- ==================== ROW 1: MHA -> MQA -> GQA -> MLA ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- CARD 1: MHA -->
+    <rect x="24" y="110" width="256" height="218" rx="7" fill="#ffffff" stroke="#bfd3df" stroke-width="1.3"/>
+    <rect x="24" y="110" width="256" height="32" rx="7" fill="url(#hdrBlueA)"/>
+    <rect x="24" y="132" width="256" height="10" fill="url(#hdrBlueA)"/>
+    <text x="152" y="131" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">MHA · 多头注意力</text>
+
+    <!-- Mini Diagram: 4 Q heads -> 4 K/V blocks -->
+    <rect x="36" y="150" width="232" height="72" rx="5" fill="#f3f7f9" stroke="#d4e2ea" stroke-width="1"/>
+    <text x="46" y="166" font-size="10" font-weight="700" fill="#1e4e68">Q</text>
+    <rect x="64" y="156" width="38" height="14" rx="2.5" fill="#2c698a"/>
+    <rect x="110" y="156" width="38" height="14" rx="2.5" fill="#2c698a"/>
+    <rect x="156" y="156" width="38" height="14" rx="2.5" fill="#2c698a"/>
+    <rect x="202" y="156" width="38" height="14" rx="2.5" fill="#2c698a"/>
+    <line x1="83" y1="170" x2="83" y2="184" stroke="#1e4e68" stroke-width="1.2"/>
+    <line x1="129" y1="170" x2="129" y2="184" stroke="#1e4e68" stroke-width="1.2"/>
+    <line x1="175" y1="170" x2="175" y2="184" stroke="#1e4e68" stroke-width="1.2"/>
+    <line x1="221" y1="170" x2="221" y2="184" stroke="#1e4e68" stroke-width="1.2"/>
+    <text x="42" y="202" font-size="10" font-weight="700" fill="#8c2d19">KV</text>
+    <rect x="64" y="185" width="38" height="28" rx="2.5" fill="#d9eaf3" stroke="#1e4e68" stroke-width="1"/>
+    <rect x="110" y="185" width="38" height="28" rx="2.5" fill="#d9eaf3" stroke="#1e4e68" stroke-width="1"/>
+    <rect x="156" y="185" width="38" height="28" rx="2.5" fill="#d9eaf3" stroke="#1e4e68" stroke-width="1"/>
+    <rect x="202" y="185" width="38" height="28" rx="2.5" fill="#d9eaf3" stroke="#1e4e68" stroke-width="1"/>
+    <text x="83" y="203" text-anchor="middle" font-size="9.5" fill="#1e4e68">K₁V₁</text>
+    <text x="129" y="203" text-anchor="middle" font-size="9.5" fill="#1e4e68">K₂V₂</text>
+    <text x="175" y="203" text-anchor="middle" font-size="9.5" fill="#1e4e68">K₃V₃</text>
+    <text x="221" y="203" text-anchor="middle" font-size="9.5" fill="#1e4e68">K₄V₄</text>
+
+    <rect x="36" y="230" width="232" height="22" rx="4" fill="#e5eff4"/>
+    <text x="152" y="245" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e4e68">n_kv = n_q · 基准 1×（O(S) 最高斜率）</text>
+    <text x="38" y="272" font-size="11" fill="#292524">· 每个 Query 头独占完整历史 K/V</text>
+    <text x="38" y="291" font-size="11" fill="#292524">· 表达力最强，但显存随 S 极快爆炸</text>
+    <text x="38" y="310" font-size="10.8" fill="#57534e">· Decode 算术强度极低，深陷带宽墙</text>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="280" y1="218" x2="301" y2="218" stroke="#48829e" stroke-width="2"/>
+    <polygon points="299,213 308,218 299,223" fill="#48829e"/>
+
+    <!-- CARD 2: MQA -->
+    <rect x="309" y="110" width="256" height="218" rx="7" fill="#ffffff" stroke="#bfd3df" stroke-width="1.3"/>
+    <rect x="309" y="110" width="256" height="32" rx="7" fill="url(#hdrBlueB)"/>
+    <rect x="309" y="132" width="256" height="10" fill="url(#hdrBlueB)"/>
+    <text x="437" y="131" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">MQA · 多查询共享单 KV</text>
+
+    <!-- Mini Diagram: 4 Q heads -> 1 single K/V -->
+    <rect x="321" y="150" width="232" height="72" rx="5" fill="#f3f7f9" stroke="#d4e2ea" stroke-width="1"/>
+    <text x="331" y="166" font-size="10" font-weight="700" fill="#1e4e68">Q</text>
+    <rect x="349" y="156" width="38" height="14" rx="2.5" fill="#48829e"/>
+    <rect x="395" y="156" width="38" height="14" rx="2.5" fill="#48829e"/>
+    <rect x="441" y="156" width="38" height="14" rx="2.5" fill="#48829e"/>
+    <rect x="487" y="156" width="38" height="14" rx="2.5" fill="#48829e"/>
+    <line x1="368" y1="170" x2="437" y2="185" stroke="#356882" stroke-width="1.2"/>
+    <line x1="414" y1="170" x2="437" y2="185" stroke="#356882" stroke-width="1.2"/>
+    <line x1="460" y1="170" x2="437" y2="185" stroke="#356882" stroke-width="1.2"/>
+    <line x1="506" y1="170" x2="437" y2="185" stroke="#356882" stroke-width="1.2"/>
+    <text x="327" y="202" font-size="10" font-weight="700" fill="#8c2d19">KV</text>
+    <rect x="405" y="185" width="64" height="28" rx="3" fill="#d9eaf3" stroke="#1e4e68" stroke-width="1.2"/>
+    <text x="437" y="203" text-anchor="middle" font-size="10" font-weight="700" fill="#1e4e68">单组 K·V</text>
+
+    <rect x="321" y="230" width="232" height="22" rx="4" fill="#e5eff4"/>
+    <text x="437" y="245" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e4e68">n_kv = 1 · KV 容量压缩 n_q 倍</text>
+    <text x="323" y="272" font-size="11" fill="#292524">· 全部 Q 头共享 1 组历史 K/V</text>
+    <text x="323" y="291" font-size="11" fill="#292524">· 极致压低 Decode KV 搬运带宽</text>
+    <text x="323" y="310" font-size="10.8" fill="#57534e">· 代价：精度易掉点 · TP 须重复存 KV</text>
+
+    <!-- Arrow 2 -> 3 -->
+    <line x1="565" y1="218" x2="586" y2="218" stroke="#8a5a18" stroke-width="2"/>
+    <polygon points="584,213 593,218 584,223" fill="#8a5a18"/>
+
+    <!-- CARD 3: GQA -->
+    <rect x="594" y="110" width="256" height="218" rx="7" fill="#ffffff" stroke="#dec296" stroke-width="1.3"/>
+    <rect x="594" y="110" width="256" height="32" rx="7" fill="url(#hdrAmberA)"/>
+    <rect x="594" y="132" width="256" height="10" fill="url(#hdrAmberA)"/>
+    <text x="722" y="131" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">GQA · 分组查询注意力</text>
+
+    <!-- Mini Diagram: 4 Q heads -> 2 K/V groups -->
+    <rect x="606" y="150" width="232" height="72" rx="5" fill="#fcf7ee" stroke="#e5d0ad" stroke-width="1"/>
+    <text x="616" y="166" font-size="10" font-weight="700" fill="#8a5a18">Q</text>
+    <rect x="634" y="156" width="38" height="14" rx="2.5" fill="#a87022"/>
+    <rect x="680" y="156" width="38" height="14" rx="2.5" fill="#a87022"/>
+    <rect x="726" y="156" width="38" height="14" rx="2.5" fill="#a87022"/>
+    <rect x="772" y="156" width="38" height="14" rx="2.5" fill="#a87022"/>
+    <line x1="653" y1="170" x2="676" y2="185" stroke="#8a5a18" stroke-width="1.2"/>
+    <line x1="699" y1="170" x2="676" y2="185" stroke="#8a5a18" stroke-width="1.2"/>
+    <line x1="745" y1="170" x2="768" y2="185" stroke="#8a5a18" stroke-width="1.2"/>
+    <line x1="791" y1="170" x2="768" y2="185" stroke="#8a5a18" stroke-width="1.2"/>
+    <text x="612" y="202" font-size="10" font-weight="700" fill="#8c2d19">KV</text>
+    <rect x="646" y="185" width="60" height="28" rx="3" fill="#f5e3c3" stroke="#8a5a18" stroke-width="1.2"/>
+    <rect x="738" y="185" width="60" height="28" rx="3" fill="#f5e3c3" stroke="#8a5a18" stroke-width="1.2"/>
+    <text x="676" y="203" text-anchor="middle" font-size="9.8" font-weight="700" fill="#8a5a18">组 1 KV</text>
+    <text x="768" y="203" text-anchor="middle" font-size="9.8" font-weight="700" fill="#8a5a18">组 2 KV</text>
+
+    <rect x="606" y="230" width="232" height="22" rx="4" fill="#f5e3c3"/>
+    <text x="722" y="245" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8a5a18">压缩比 G = n_q / n_kv（常用 4×–8×）</text>
+    <text x="608" y="272" font-size="11" fill="#292524">· Llama3 / Qwen2.5 工业界标配折中</text>
+    <text x="608" y="291" font-size="11" fill="#292524">· 兼顾精度、显存带宽与多卡 TP 切分</text>
+    <text x="608" y="310" font-size="10.8" fill="#57534e">· 超长序列下仍受限于线性 O(S) 增长</text>
+
+    <!-- Arrow 3 -> 4 -->
+    <line x1="850" y1="218" x2="871" y2="218" stroke="#8c2d19" stroke-width="2"/>
+    <polygon points="869,213 878,218 869,223" fill="#8c2d19"/>
+
+    <!-- CARD 4: MLA -->
+    <rect x="879" y="110" width="257" height="218" rx="7" fill="#ffffff" stroke="#ddb8ae" stroke-width="1.3"/>
+    <rect x="879" y="110" width="257" height="32" rx="7" fill="url(#hdrCrimsonA)"/>
+    <rect x="879" y="132" width="257" height="10" fill="url(#hdrCrimsonA)"/>
+    <text x="1007" y="131" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">MLA · 多头潜在注意力</text>
+
+    <!-- Mini Diagram: h_t -> low-rank c_KV + decoupled k^R + weight absorption -->
+    <rect x="891" y="150" width="233" height="72" rx="5" fill="#fbf3f0" stroke="#e4c5bc" stroke-width="1"/>
+    <rect x="900" y="158" width="90" height="22" rx="3" fill="#ffffff" stroke="#b03e25" stroke-width="1"/>
+    <text x="945" y="173" text-anchor="middle" font-size="10" font-weight="700" fill="#8c2d19">Q 吸收 W^UK</text>
+    <line x1="990" y1="169" x2="1012" y2="169" stroke="#8c2d19" stroke-width="1.4"/>
+    <polygon points="1010,165 1017,169 1010,173" fill="#8c2d19"/>
+    <rect x="1018" y="157" width="96" height="24" rx="3" fill="#f3ddd6" stroke="#8c2d19" stroke-width="1.2"/>
+    <text x="1066" y="173" text-anchor="middle" font-size="10" font-weight="700" fill="#8c2d19">低秩 c_KV (512)</text>
+
+    <rect x="900" y="191" width="90" height="22" rx="3" fill="#ffffff" stroke="#8a5a18" stroke-width="1"/>
+    <text x="945" y="206" text-anchor="middle" font-size="10" font-weight="600" fill="#8a5a18">q^R (RoPE)</text>
+    <line x1="990" y1="202" x2="1012" y2="202" stroke="#8a5a18" stroke-width="1.4"/>
+    <polygon points="1010,198 1017,202 1010,206" fill="#8a5a18"/>
+    <rect x="1018" y="191" width="96" height="22" rx="3" fill="#f5e3c3" stroke="#8a5a18" stroke-width="1"/>
+    <text x="1066" y="206" text-anchor="middle" font-size="10" font-weight="600" fill="#8a5a18">k^R 解耦 (64)</text>
+
+    <rect x="891" y="230" width="233" height="22" rx="4" fill="#f3ddd6"/>
+    <text x="1007" y="245" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8c2d19">仅存 c_KV + k^R · 矩阵吸收不还原</text>
+    <text x="893" y="272" font-size="11" fill="#292524">· DeepSeek-V2/V3 联合低秩压缩 KV</text>
+    <text x="893" y="291" font-size="11" fill="#292524">· Decoupled RoPE 守住吸收结合律</text>
+    <text x="893" y="310" font-size="10.8" fill="#57534e">· 斜率砍数倍，但本质仍是线性 O(S)</text>
+  </g>
+
+  <!-- Section 2 Track Tag -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="338" width="510" height="20" rx="4" fill="#dceee5"/>
+    <text x="34" y="352" font-size="11" font-weight="700" fill="#245642">第二主线 · 突破 O(S) 线性存储壁垒：常数状态 GDN、3:1 混合架构与记忆扩展曲线</text>
+  </g>
+
+  <!-- ==================== ROW 2: GDN + 3:1 HYBRID + SCALING CURVE ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- PANEL 5: GDN -->
+    <rect x="24" y="364" width="370" height="212" rx="7" fill="#ffffff" stroke="#b0d1c2" stroke-width="1.4"/>
+    <rect x="24" y="364" width="370" height="32" rx="7" fill="url(#hdrGreenA)"/>
+    <rect x="24" y="386" width="370" height="10" fill="url(#hdrGreenA)"/>
+    <text x="209" y="385" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">GDN · Gated DeltaNet（常数状态 O(1)）</text>
+
+    <!-- 2D Fixed Matrix Graphic -->
+    <rect x="38" y="408" width="76" height="72" rx="5" fill="#eff6f2" stroke="#245642" stroke-width="1.4"/>
+    <line x1="57" y1="408" x2="57" y2="480" stroke="#b0d1c2" stroke-width="1"/>
+    <line x1="76" y1="408" x2="76" y2="480" stroke="#b0d1c2" stroke-width="1"/>
+    <line x1="95" y1="408" x2="95" y2="480" stroke="#b0d1c2" stroke-width="1"/>
+    <line x1="38" y1="426" x2="114" y2="426" stroke="#b0d1c2" stroke-width="1"/>
+    <line x1="38" y1="444" x2="114" y2="444" stroke="#b0d1c2" stroke-width="1"/>
+    <line x1="38" y1="462" x2="114" y2="462" stroke="#b0d1c2" stroke-width="1"/>
+    <rect x="52" y="432" width="48" height="22" rx="3" fill="#245642"/>
+    <text x="76" y="447" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">S_t</text>
+    <text x="76" y="495" text-anchor="middle" font-size="10" font-weight="600" fill="#245642">固定 d_v×d_k</text>
+
+    <!-- Update Rule Box -->
+    <rect x="128" y="408" width="252" height="86" rx="5" fill="#f6faf8" stroke="#b0d1c2" stroke-width="1"/>
+    <text x="254" y="427" text-anchor="middle" font-size="11.2" font-weight="700" fill="#245642">无 KV Cache · 原地关联记忆覆写</text>
+    <text x="138" y="447" font-size="10.8" fill="#292524">· 门控衰减 α_t：全局平滑遗忘旧语境</text>
+    <text x="138" y="466" font-size="10.2" fill="#292524">· Delta 覆写：修正 (v_t - α_t S_{t-1}k_t)</text>
+    <text x="138" y="485" font-size="10.8" font-weight="600" fill="#245642">· 查记忆 o_t = S_t q_t，单步严格 O(1)</text>
+
+    <!-- Dual Form Badges -->
+    <rect x="38" y="506" width="166" height="24" rx="4" fill="#dceee5"/>
+    <text x="121" y="522" text-anchor="middle" font-size="10.5" font-weight="700" fill="#245642">Prefill: 分块 WY 吃满 TC</text>
+    <rect x="212" y="506" width="168" height="24" rx="4" fill="#dceee5"/>
+    <text x="296" y="522" text-anchor="middle" font-size="10.5" font-weight="700" fill="#245642">Decode: 1K 与 256K 恒定</text>
+
+    <text x="38" y="553" font-size="10.8" fill="#57534e">局限：固定矩阵容量存在物理上限，超长单点精确检索会衰减</text>
+
+    <!-- PANEL 6: 3:1 HYBRID + FP8 KV -->
+    <rect x="412" y="364" width="364" height="212" rx="7" fill="#ffffff" stroke="#ddb8ae" stroke-width="1.4"/>
+    <rect x="412" y="364" width="364" height="32" rx="7" fill="url(#hdrCrimsonA)"/>
+    <rect x="412" y="386" width="364" height="10" fill="url(#hdrCrimsonA)"/>
+    <text x="594" y="385" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">3:1 Hybrid（30L GDN + 10L QSA）+ FP8 KV</text>
+
+    <!-- 3:1 Pattern Strip -->
+    <rect x="426" y="408" width="336" height="58" rx="5" fill="#faf7f2" stroke="#dcd6ca" stroke-width="1"/>
+    <rect x="436" y="420" width="54" height="32" rx="4" fill="#245642"/>
+    <text x="463" y="440" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">GDN</text>
+    <rect x="498" y="420" width="54" height="32" rx="4" fill="#245642"/>
+    <text x="525" y="440" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">GDN</text>
+    <rect x="560" y="420" width="54" height="32" rx="4" fill="#245642"/>
+    <text x="587" y="440" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">GDN</text>
+    <line x1="616" y1="436" x2="630" y2="436" stroke="#8c2d19" stroke-width="1.8"/>
+    <polygon points="628,432 635,436 628,440" fill="#8c2d19"/>
+    <rect x="636" y="418" width="84" height="36" rx="4" fill="#8c2d19"/>
+    <text x="678" y="434" text-anchor="middle" font-size="10.8" font-weight="700" fill="#ffffff">QSA 全注意</text>
+    <text x="678" y="448" text-anchor="middle" font-size="9.5" fill="#f7ddd6">+ FP8 KV</text>
+    <text x="740" y="440" text-anchor="middle" font-size="12" font-weight="700" fill="#57534e">×10</text>
+
+    <!-- Empirical Highlights -->
+    <text x="428" y="489" font-size="11.2" fill="#292524">· 3/4 层 O(1) 零增长 + 1/4 层 FP8 KV → 斜率压至 1/8</text>
+    <text x="428" y="510" font-size="11.2" fill="#292524">· 49K 上下文全部 40 层注意力仅 <tspan font-weight="700" fill="#8c2d19">0.70 ms/步 (4.7%)</tspan></text>
+    <text x="428" y="531" font-size="11.2" fill="#292524">· 单卡 48 GB 4090 可用 KV <tspan font-weight="700" fill="#245642">230K–304K</tspan>，跑通 256K</text>
+    <text x="428" y="553" font-size="10.8" fill="#57534e">· 兼得低显存带宽与精确召回，成现代长上下文甜点</text>
+
+    <!-- PANEL 7: MEMORY SCALING CURVE -->
+    <rect x="794" y="364" width="342" height="212" rx="7" fill="#ffffff" stroke="#cfc7b8" stroke-width="1.4"/>
+    <rect x="794" y="364" width="342" height="32" rx="7" fill="url(#hdrDarkA)"/>
+    <rect x="794" y="386" width="342" height="10" fill="url(#hdrDarkA)"/>
+    <text x="965" y="385" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">单请求记忆显存随长度 S 扩展趋势</text>
+
+    <!-- Plot Axes & Grid -->
+    <line x1="836" y1="412" x2="836" y2="544" stroke="#44403c" stroke-width="1.4"/>
+    <line x1="836" y1="544" x2="1058" y2="544" stroke="#44403c" stroke-width="1.4"/>
+    <polygon points="832,415 836,406 840,415" fill="#44403c"/>
+    <polygon points="1055,540 1064,544 1055,548" fill="#44403c"/>
+
+    <!-- Light Gridlines -->
+    <line x1="836" y1="445" x2="1054" y2="445" stroke="#ece6dc" stroke-width="1" stroke-dasharray="3,3"/>
+    <line x1="836" y1="478" x2="1054" y2="478" stroke="#ece6dc" stroke-width="1" stroke-dasharray="3,3"/>
+    <line x1="836" y1="511" x2="1054" y2="511" stroke="#ece6dc" stroke-width="1" stroke-dasharray="3,3"/>
+
+    <!-- Axis Labels -->
+    <text x="802" y="422" font-size="10" font-weight="600" fill="#57534e">显存</text>
+    <text x="802" y="435" font-size="10" fill="#78716c">(GB)</text>
+    <text x="846" y="560" text-anchor="middle" font-size="10" fill="#57534e">4K</text>
+    <text x="914" y="560" text-anchor="middle" font-size="10" fill="#57534e">64K</text>
+    <text x="982" y="560" text-anchor="middle" font-size="10" fill="#57534e">128K</text>
+    <text x="1048" y="560" text-anchor="middle" font-size="10" font-weight="700" fill="#292524">256K</text>
+    <text x="1096" y="560" text-anchor="middle" font-size="10" font-weight="600" fill="#57534e">长度 S</text>
+
+    <!-- Scaling Lines -->
+    <!-- MHA: steepest -->
+    <line x1="838" y1="542" x2="906" y2="416" stroke="#1e4e68" stroke-width="2.2" stroke-dasharray="5,3"/>
+    <text x="912" y="421" font-size="10.5" font-weight="700" fill="#1e4e68">MHA</text>
+
+    <!-- GQA: moderate -->
+    <line x1="838" y1="542" x2="1048" y2="424" stroke="#a87022" stroke-width="2.2"/>
+    <text x="1055" y="428" font-size="10.5" font-weight="700" fill="#8a5a18">GQA</text>
+
+    <!-- MLA: shallow -->
+    <line x1="838" y1="542" x2="1048" y2="472" stroke="#b03e25" stroke-width="2.2"/>
+    <text x="1055" y="476" font-size="10.5" font-weight="700" fill="#b03e25">MLA</text>
+
+    <!-- 3:1 Hybrid + FP8 KV: ultra-shallow -->
+    <line x1="838" y1="538" x2="1048" y2="504" stroke="#8c2d19" stroke-width="2.6"/>
+    <circle cx="1048" cy="504" r="3.2" fill="#8c2d19"/>
+    <text x="1055" y="508" font-size="10.5" font-weight="700" fill="#8c2d19">Hybrid+FP8</text>
+
+    <!-- Pure GDN: flat O(1) -->
+    <line x1="838" y1="532" x2="1048" y2="532" stroke="#245642" stroke-width="2.6"/>
+    <circle cx="1048" cy="532" r="3.2" fill="#245642"/>
+    <text x="1055" y="536" font-size="10.5" font-weight="700" fill="#245642">GDN O(1)</text>
+  </g>
+
+  <!-- Footer Takeaway Bar -->
+  <rect x="24" y="586" width="1112" height="24" rx="5" fill="#efeae0"/>
+  <text x="580" y="602" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.2" font-weight="600" fill="#44403c">核心权衡：在「KV 显存容量 × Decode 带宽 × 超长精确召回」不可能三角中，3:1 Hybrid + FP8 KV 用极小线性代价换回全局精确检索能力</text>
+</svg>

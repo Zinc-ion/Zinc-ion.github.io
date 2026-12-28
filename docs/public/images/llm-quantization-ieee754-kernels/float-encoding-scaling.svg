@@ -1,0 +1,297 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 650" width="1160" height="650">
+  <defs>
+    <linearGradient id="bgPaper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="hdrNavy" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2c698a"/>
+    </linearGradient>
+    <linearGradient id="hdrAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#a87022"/>
+    </linearGradient>
+    <linearGradient id="hdrGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#317358"/>
+    </linearGradient>
+    <linearGradient id="bellFill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d48a47" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#d48a47" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#d48a47" stop-opacity="0.03"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1160" height="650" rx="8" fill="url(#bgPaper)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Top Editorial Rule & Title -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">IEEE 754 浮点位宽谱系、FP4 (E2M1) 非均匀数轴与 NVFP4 两级放缩原理</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">从 32-bit 到 4-bit 的指数/尾数权衡 · E2M1 渐进下溢与取消 Inf/NaN · NVFP4 全局 FP32 × 分块 FP8 (G=16) 4.5-bit 压缩账本</text>
+  <line x1="24" y1="76" x2="1136" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- ==================== PANEL 1: IEEE 754 BIT LAYOUTS ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="88" width="574" height="242" rx="8" fill="#ffffff" stroke="#bfd3df" stroke-width="1.3"/>
+    <rect x="24" y="88" width="574" height="36" rx="8" fill="url(#hdrNavy)"/>
+    <rect x="24" y="112" width="574" height="12" fill="url(#hdrNavy)"/>
+    <text x="40" y="111" font-size="13.5" font-weight="700" fill="#ffffff">一、IEEE 754 浮点位宽家族（S 符号 · E 指数管范围 · M 尾数管精度）</text>
+
+    <!-- Legend -->
+    <rect x="38" y="133" width="12" height="12" rx="2" fill="#8c2d19"/>
+    <text x="55" y="143" font-size="11" font-weight="600" fill="#44403c">S 符号 (1b)</text>
+    <rect x="132" y="133" width="12" height="12" rx="2" fill="#1e4e68"/>
+    <text x="149" y="143" font-size="11" font-weight="600" fill="#44403c">E 指数 (移码 bias=2^(k-1)-1)</text>
+    <rect x="318" y="133" width="12" height="12" rx="2" fill="#245642"/>
+    <text x="335" y="143" font-size="11" font-weight="600" fill="#44403c">M 尾数 (隐含前导 1.)</text>
+
+    <!-- Row 1: FP32 (32b) -->
+    <text x="38" y="172" font-size="12" font-weight="700" fill="#1c1917">FP32</text>
+    <rect x="122" y="157" width="14" height="20" rx="2" fill="#8c2d19"/>
+    <text x="129" y="171" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">S</text>
+    <rect x="137" y="157" width="56" height="20" rx="2" fill="#1e4e68"/>
+    <text x="165" y="171" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">E8 (127)</text>
+    <rect x="194" y="157" width="140" height="20" rx="2" fill="#245642"/>
+    <text x="264" y="171" text-anchor="middle" font-size="9.8" font-weight="700" fill="#ffffff">M23 (32-bit 累加器标配)</text>
+    <text x="346" y="171" font-size="11" fill="#44403c">范围 ±3.4e38 · 精度最高</text>
+
+    <!-- Row 2: BF16 (16b) -->
+    <text x="38" y="200" font-size="12" font-weight="700" fill="#1c1917">BF16</text>
+    <rect x="122" y="185" width="14" height="20" rx="2" fill="#8c2d19"/>
+    <text x="129" y="199" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">S</text>
+    <rect x="137" y="185" width="56" height="20" rx="2" fill="#1e4e68"/>
+    <text x="165" y="199" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">E8 (127)</text>
+    <rect x="194" y="185" width="48" height="20" rx="2" fill="#245642"/>
+    <text x="218" y="199" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">M7</text>
+    <rect x="248" y="187" width="32" height="16" rx="3" fill="#eef4f7"/>
+    <text x="264" y="199" text-anchor="middle" font-size="10" font-weight="700" fill="#1e4e68">16b</text>
+    <text x="346" y="199" font-size="11" fill="#44403c">同 FP32 指数 · 训练/推理主力</text>
+
+    <!-- Row 3: FP16 (16b) -->
+    <text x="38" y="228" font-size="12" font-weight="700" fill="#1c1917">FP16</text>
+    <rect x="122" y="213" width="14" height="20" rx="2" fill="#8c2d19"/>
+    <text x="129" y="227" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">S</text>
+    <rect x="137" y="213" width="40" height="20" rx="2" fill="#1e4e68"/>
+    <text x="157" y="227" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">E5 (15)</text>
+    <rect x="178" y="213" width="64" height="20" rx="2" fill="#245642"/>
+    <text x="210" y="227" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">M10</text>
+    <rect x="248" y="215" width="32" height="16" rx="3" fill="#eef4f7"/>
+    <text x="264" y="227" text-anchor="middle" font-size="10" font-weight="700" fill="#1e4e68">16b</text>
+    <text x="346" y="227" font-size="11" fill="#44403c">最大 65,504 · 尾数细易上溢</text>
+
+    <!-- Row 4: FP8 E5M2 (8b) -->
+    <text x="38" y="256" font-size="12" font-weight="700" fill="#1c1917">FP8 E5M2</text>
+    <rect x="122" y="241" width="14" height="20" rx="2" fill="#8c2d19"/>
+    <text x="129" y="255" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">S</text>
+    <rect x="137" y="241" width="40" height="20" rx="2" fill="#1e4e68"/>
+    <text x="157" y="255" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">E5 (15)</text>
+    <rect x="178" y="241" width="24" height="20" rx="2" fill="#245642"/>
+    <text x="190" y="255" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">M2</text>
+    <rect x="208" y="243" width="28" height="16" rx="3" fill="#f5e3c3"/>
+    <text x="222" y="255" text-anchor="middle" font-size="10" font-weight="700" fill="#8a5a18">8b</text>
+    <text x="346" y="255" font-size="11" fill="#44403c">最大 57,344 · 反向梯度主力</text>
+
+    <!-- Row 5: FP8 E4M3 (8b) -->
+    <text x="38" y="284" font-size="12" font-weight="700" fill="#1c1917">FP8 E4M3</text>
+    <rect x="122" y="269" width="14" height="20" rx="2" fill="#8c2d19"/>
+    <text x="129" y="283" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">S</text>
+    <rect x="137" y="269" width="34" height="20" rx="2" fill="#1e4e68"/>
+    <text x="154" y="283" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">E4(7)</text>
+    <rect x="172" y="269" width="30" height="20" rx="2" fill="#245642"/>
+    <text x="187" y="283" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">M3</text>
+    <rect x="208" y="271" width="28" height="16" rx="3" fill="#f5e3c3"/>
+    <text x="222" y="283" text-anchor="middle" font-size="10" font-weight="700" fill="#8a5a18">8b</text>
+    <text x="346" y="283" font-size="11" font-weight="600" fill="#1e4e68">最大 448 · 无 Inf (仅留 1 NaN)</text>
+
+    <!-- Row 6: FP4 E2M1 (4b) -->
+    <text x="38" y="312" font-size="12" font-weight="700" fill="#8c2d19">FP4 E2M1</text>
+    <rect x="122" y="297" width="14" height="20" rx="2" fill="#8c2d19"/>
+    <text x="129" y="311" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">S</text>
+    <rect x="137" y="297" width="28" height="20" rx="2" fill="#1e4e68"/>
+    <text x="151" y="311" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">E2(1)</text>
+    <rect x="166" y="297" width="22" height="20" rx="2" fill="#245642"/>
+    <text x="177" y="311" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">M1</text>
+    <rect x="194" y="299" width="28" height="16" rx="3" fill="#f3ddd6"/>
+    <text x="208" y="311" text-anchor="middle" font-size="10" font-weight="700" fill="#8c2d19">4b</text>
+    <text x="346" y="311" font-size="11" font-weight="600" fill="#8c2d19">最大 6.0 · 取消 Inf/NaN 扩上限</text>
+  </g>
+
+  <!-- ==================== PANEL 2: FP4 E2M1 NON-UNIFORM AXIS ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="612" y="88" width="524" height="242" rx="8" fill="#ffffff" stroke="#dec296" stroke-width="1.3"/>
+    <rect x="612" y="88" width="524" height="36" rx="8" fill="url(#hdrAmber)"/>
+    <rect x="612" y="112" width="524" height="12" fill="url(#hdrAmber)"/>
+    <text x="628" y="111" font-size="13.5" font-weight="700" fill="#ffffff">二、FP4 (E2M1) 非均匀正数轴 vs 均匀 INT4（S=0 全部 8 刻度）</text>
+
+    <!-- Half-Normal Weight Distribution Curve -->
+    <path d="M 648 136 C 708 136, 756 184, 836 202 C 912 211, 1002 213, 1098 214 L 1098 214 L 648 214 Z" fill="url(#bellFill)"/>
+    <path d="M 648 136 C 708 136, 756 184, 836 202 C 912 211, 1002 213, 1098 214" fill="none" stroke="#b95b12" stroke-width="1.8" stroke-dasharray="4,3"/>
+    <rect x="854" y="136" width="260" height="22" rx="4" fill="#fcf7ee" stroke="#dec296" stroke-width="1"/>
+    <text x="984" y="151" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8a5a18">大模型权重近似正态：绝大多数聚集于 0 附近</text>
+
+    <!-- E2M1 Axis Line (v in [0,6] -> x = 648 + v * 75) -->
+    <line x1="642" y1="214" x2="1110" y2="214" stroke="#292524" stroke-width="1.8"/>
+    <polygon points="1107,210 1116,214 1107,218" fill="#292524"/>
+
+    <!-- Subnormal Highlight Zone [0, 0.5] -->
+    <rect x="640" y="196" width="54" height="14" rx="3" fill="#f3ddd6"/>
+    <text x="667" y="206" text-anchor="middle" font-size="9" font-weight="700" fill="#8c2d19">E=0 锁2^0</text>
+
+    <!-- 8 E2M1 Points & Labels -->
+    <!-- 0.0 -> 648 -->
+    <circle cx="648" cy="214" r="4.5" fill="#8c2d19"/>
+    <text x="648" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#8c2d19">0</text>
+    <!-- 0.5 -> 685.5 -->
+    <circle cx="685.5" cy="214" r="4.5" fill="#8c2d19"/>
+    <text x="685.5" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#8c2d19">0.5</text>
+    <!-- 1.0 -> 723 -->
+    <circle cx="723" cy="214" r="4.5" fill="#1e4e68"/>
+    <text x="723" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#1e4e68">1.0</text>
+    <!-- 1.5 -> 760.5 -->
+    <circle cx="760.5" cy="214" r="4.5" fill="#1e4e68"/>
+    <text x="760.5" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#1e4e68">1.5</text>
+    <!-- 2.0 -> 798 -->
+    <circle cx="798" cy="214" r="4.5" fill="#1e4e68"/>
+    <text x="798" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#1e4e68">2.0</text>
+    <!-- 3.0 -> 873 -->
+    <circle cx="873" cy="214" r="4.5" fill="#1e4e68"/>
+    <text x="873" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#1e4e68">3.0</text>
+    <!-- 4.0 -> 948 -->
+    <circle cx="948" cy="214" r="4.5" fill="#245642"/>
+    <text x="948" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#245642">4.0</text>
+    <!-- 6.0 -> 1098 -->
+    <circle cx="1098" cy="214" r="4.5" fill="#245642"/>
+    <text x="1098" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#245642">6.0</text>
+
+    <!-- Step Brackets -->
+    <path d="M 648 238 L 648 244 L 798 244 L 798 238" fill="none" stroke="#8c2d19" stroke-width="1.2"/>
+    <text x="723" y="257" text-anchor="middle" font-size="10.2" font-weight="700" fill="#8c2d19">步长 0.5 (5 刻度极密)</text>
+
+    <path d="M 800 238 L 800 244 L 948 244 L 948 238" fill="none" stroke="#1e4e68" stroke-width="1.2"/>
+    <text x="874" y="257" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1e4e68">步长 1.0</text>
+
+    <path d="M 950 238 L 950 244 L 1098 244 L 1098 238" fill="none" stroke="#245642" stroke-width="1.2"/>
+    <text x="1024" y="257" text-anchor="middle" font-size="10.2" font-weight="700" fill="#245642">步长 2.0 (收回 E=11)</text>
+
+    <!-- Uniform INT4 Comparison Line -->
+    <text x="648" y="275" font-size="10.2" font-weight="600" fill="#78716c">对照：INT4 均匀正刻度（0..7 等距映射至 [0, 6]，零点附近明显稀疏）</text>
+    <line x1="648" y1="286" x2="1098" y2="286" stroke="#a8a29e" stroke-width="1.5"/>
+    <circle cx="648" cy="286" r="3.5" fill="#78716c"/>
+    <circle cx="712.3" cy="286" r="3.5" fill="#78716c"/>
+    <circle cx="776.6" cy="286" r="3.5" fill="#78716c"/>
+    <circle cx="840.9" cy="286" r="3.5" fill="#78716c"/>
+    <circle cx="905.1" cy="286" r="3.5" fill="#78716c"/>
+    <circle cx="969.4" cy="286" r="3.5" fill="#78716c"/>
+    <circle cx="1033.7" cy="286" r="3.5" fill="#78716c"/>
+    <circle cx="1098" cy="286" r="3.5" fill="#78716c"/>
+
+    <!-- Bottom Callout -->
+    <rect x="628" y="298" width="492" height="23" rx="4" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1"/>
+    <text x="874" y="313" text-anchor="middle" font-size="10.2" font-weight="600" fill="#8c2d19">渐进下溢防断层：E=0 若按 2^(0-1) 将出现 0→0.25→(断层)→1.0；锁死 2^(1-bias) 无缝衔接</text>
+  </g>
+
+  <!-- ==================== PANEL 3: NVFP4 TWO-LEVEL SCALING ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="344" width="1112" height="268" rx="8" fill="#ffffff" stroke="#b0d1c2" stroke-width="1.3"/>
+    <rect x="24" y="344" width="1112" height="36" rx="8" fill="url(#hdrGreen)"/>
+    <rect x="24" y="368" width="1112" height="12" fill="url(#hdrGreen)"/>
+    <text x="40" y="367" font-size="13.5" font-weight="700" fill="#ffffff">三、NVFP4 两级放缩原理（全局 FP32 × 超细分组 FP8 E4M3, G=16）与 4.5-bit 实测显存账本</text>
+
+    <!-- Stage 1: Raw BF16 Matrix -->
+    <rect x="40" y="394" width="210" height="202" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <rect x="52" y="404" width="186" height="24" rx="4" fill="#1e4e68"/>
+    <text x="145" y="420" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">原始 BF16 权重矩阵 W</text>
+    <text x="145" y="446" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1c1917">示例：lm_head [248,320 × 2,048]</text>
+    <text x="145" y="465" text-anchor="middle" font-size="11" fill="#57534e">总计 508.56M 参数 (16 bit/个)</text>
+    <text x="145" y="484" text-anchor="middle" font-size="12" font-weight="700" fill="#1e4e68">原始体积：1,017.12 MB</text>
+    <rect x="52" y="502" width="186" height="82" rx="4" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1"/>
+    <text x="145" y="520" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8c2d19">为什么单级 FP8 Scale 不够？</text>
+    <text x="145" y="538" text-anchor="middle" font-size="10.2" fill="#57534e">FP8 E4M3 最小规格化数 0.0156</text>
+    <text x="145" y="554" text-anchor="middle" font-size="10.2" fill="#57534e">若权重整体在 1e-4 量级，单级</text>
+    <text x="145" y="570" text-anchor="middle" font-size="10.2" fill="#8c2d19">max(|W|)/6 直接下溢归 0！</text>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="250" y1="495" x2="274" y2="495" stroke="#245642" stroke-width="2"/>
+    <polygon points="271,490 280,495 271,500" fill="#245642"/>
+
+    <!-- Stage 2: Level 1 Global FP32 Scale -->
+    <rect x="280" y="394" width="228" height="202" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <rect x="292" y="404" width="204" height="24" rx="4" fill="#8a5a18"/>
+    <text x="394" y="420" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">① 一级放缩：全局 FP32 Scale</text>
+    <rect x="292" y="438" width="204" height="54" rx="4" fill="#ffffff" stroke="#dec296" stroke-width="1"/>
+    <text x="394" y="458" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8a5a18">s_global = max(|W|) / (448 × 6)</text>
+    <text x="394" y="480" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1c1917">W' = W / s_global</text>
+    <text x="394" y="512" text-anchor="middle" font-size="10.8" fill="#44403c">先将整张矩阵抬升至满量程</text>
+    <text x="394" y="530" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8a5a18">FP8(448) × FP4(6) = 2,688</text>
+    <text x="394" y="548" text-anchor="middle" font-size="10.5" fill="#57534e">彻底锁死局部 FP8 Scale 防下溢</text>
+    <rect x="292" y="560" width="204" height="24" rx="4" fill="#f5e3c3"/>
+    <text x="394" y="576" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c3a08">额外开销：整张矩阵仅 1 个 FP32</text>
+
+    <!-- Arrow 2 -> 3 -->
+    <line x1="508" y1="495" x2="532" y2="495" stroke="#245642" stroke-width="2"/>
+    <polygon points="529,490 538,495 529,500" fill="#245642"/>
+
+    <!-- Stage 3: Level 2 G=16 FP8 Block Scale -->
+    <rect x="538" y="394" width="286" height="202" rx="6" fill="#eff6f2" stroke="#9bc4b2" stroke-width="1.2"/>
+    <rect x="550" y="404" width="262" height="24" rx="4" fill="#245642"/>
+    <text x="681" y="420" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">② 二级放缩：沿 K 维每 G=16 配 FP8 Scale</text>
+
+    <!-- Visual 16 FP4 cells + 1 FP8 scale -->
+    <text x="552" y="444" font-size="10.2" font-weight="600" fill="#245642">16 × FP4 E2M1 (64 bit = 8 B)</text>
+    <text x="748" y="444" font-size="10.2" font-weight="600" fill="#8c2d19">1 × FP8 (8b)</text>
+    <!-- 16 small boxes: x=552, width=10, gap=1.5 -> 16*11.5 = 184px (552..736) -->
+    <g fill="#2c6950" stroke="#ffffff" stroke-width="0.8">
+      <rect x="552" y="450" width="11" height="22" rx="1.5"/><rect x="563.5" y="450" width="11" height="22" rx="1.5"/>
+      <rect x="575" y="450" width="11" height="22" rx="1.5"/><rect x="586.5" y="450" width="11" height="22" rx="1.5"/>
+      <rect x="598" y="450" width="11" height="22" rx="1.5"/><rect x="609.5" y="450" width="11" height="22" rx="1.5"/>
+      <rect x="621" y="450" width="11" height="22" rx="1.5"/><rect x="632.5" y="450" width="11" height="22" rx="1.5"/>
+      <rect x="644" y="450" width="11" height="22" rx="1.5"/><rect x="655.5" y="450" width="11" height="22" rx="1.5"/>
+      <rect x="667" y="450" width="11" height="22" rx="1.5"/><rect x="678.5" y="450" width="11" height="22" rx="1.5"/>
+      <rect x="690" y="450" width="11" height="22" rx="1.5"/><rect x="701.5" y="450" width="11" height="22" rx="1.5"/>
+      <rect x="713" y="450" width="11" height="22" rx="1.5"/><rect x="724.5" y="450" width="11" height="22" rx="1.5"/>
+    </g>
+    <text x="745" y="466" text-anchor="middle" font-size="13" font-weight="700" fill="#57534e">+</text>
+    <rect x="754" y="450" width="56" height="22" rx="3" fill="#8c2d19"/>
+    <text x="782" y="465" text-anchor="middle" font-size="10.2" font-weight="700" fill="#ffffff">s_block</text>
+
+    <rect x="550" y="482" width="262" height="54" rx="4" fill="#ffffff" stroke="#b0d1c2" stroke-width="1"/>
+    <text x="681" y="502" text-anchor="middle" font-size="10.6" font-weight="700" fill="#245642">s_block = FP8_E4M3(max(|W'_16|) / 6.0)</text>
+    <text x="681" y="524" text-anchor="middle" font-size="10.6" font-weight="700" fill="#1c1917">q = round_E2M1(W'_16 / s_block)</text>
+
+    <text x="681" y="552" text-anchor="middle" font-size="10.5" fill="#44403c">极细分组 G=16 隔离离群值，在线 RTN 即高精度</text>
+    <rect x="550" y="560" width="262" height="24" rx="4" fill="#dceee5"/>
+    <text x="681" y="576" text-anchor="middle" font-size="11" font-weight="700" fill="#245642">均摊位宽：4 + 8/16 = 4.5 bit / 权重</text>
+
+    <!-- Arrow 3 -> 4 -->
+    <line x1="824" y1="495" x2="848" y2="495" stroke="#245642" stroke-width="2"/>
+    <polygon points="845,490 854,495 845,500" fill="#245642"/>
+
+    <!-- Stage 4: Dequant & Memory Ledger -->
+    <rect x="854" y="394" width="266" height="202" rx="6" fill="#ffffff" stroke="#b0d1c2" stroke-width="1.3"/>
+    <rect x="866" y="404" width="242" height="24" rx="4" fill="#8c2d19"/>
+    <text x="987" y="420" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">③ 反量化公式与 248K 实测账本</text>
+
+    <rect x="866" y="436" width="242" height="30" rx="4" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1"/>
+    <text x="987" y="455" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8c2d19">W_hat = s_global × s_block × q</text>
+
+    <!-- Memory comparison bars -->
+    <text x="868" y="482" font-size="10.4" font-weight="600" fill="#44403c">BF16 原版 (16 bit)：1,017.12 MB</text>
+    <rect x="868" y="488" width="236" height="14" rx="3" fill="#9dbbd0"/>
+    <text x="986" y="499" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e4e68">100% 原始体积</text>
+
+    <text x="868" y="517" font-size="10.4" font-weight="700" fill="#245642">NVFP4 (4.5 bit)：286.06 MB (压缩 3.56×)</text>
+    <rect x="868" y="523" width="59" height="14" rx="2" fill="#245642"/>
+    <rect x="928" y="523" width="9" height="14" rx="2" fill="#8c2d19"/>
+    <text x="945" y="534" font-size="10" font-weight="600" fill="#245642">仅占原体积 28.1%</text>
+    <text x="987" y="551" text-anchor="middle" font-size="9.8" fill="#57534e">= 254.28 MB (FP4) + 31.78 MB (FP8 Scale)</text>
+
+    <rect x="866" y="560" width="242" height="27" rx="4" fill="#eff6f2" stroke="#9bc4b2" stroke-width="1"/>
+    <text x="987" y="578" text-anchor="middle" font-size="10.8" font-weight="700" fill="#245642">余弦相似度 0.9955 · MTP 接受率无损</text>
+  </g>
+
+  <!-- Footer Key Takeaway Bar -->
+  <rect x="24" y="620" width="1112" height="22" rx="4" fill="#efeae0"/>
+  <text x="580" y="635" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" fill="#57534e">设计本质：低比特浮点靠指数位换宽动态范围与零点高密度，再叠加超细粒度多级放缩守住离群值精度</text>
+</svg>

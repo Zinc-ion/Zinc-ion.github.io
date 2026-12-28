@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 680" width="1160" height="680">
+  <defs>
+    <linearGradient id="bgPaper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="hdrRust" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c2d19"/>
+      <stop offset="100%" stop-color="#a93c24"/>
+    </linearGradient>
+    <linearGradient id="hdrAmber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#a87022"/>
+    </linearGradient>
+    <linearGradient id="hdrNavy" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2c698a"/>
+    </linearGradient>
+    <linearGradient id="hdrForest" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#317358"/>
+    </linearGradient>
+    <linearGradient id="hdrPlum" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4a3b5c"/>
+      <stop offset="100%" stop-color="#624f7a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1160" height="680" rx="8" fill="url(#bgPaper)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Top Editorial Rule & Title -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">GPU 推理引擎 Code Review 四类隐蔽缺陷与防静默回退排查决策图谱</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">面向常规 2 的幂次测试集难以暴露的隐蔽 Bug：从代码审查触发信号到破坏性边界推演、Fail-Fast 闸门与防回退单测</text>
+  <line x1="24" y1="76" x2="1136" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- Column Header Bar -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">
+    <rect x="24" y="88" width="184" height="30" rx="5" fill="#ece6db" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="116" y="107" text-anchor="middle" fill="#292524">缺陷分类与代码域</text>
+
+    <rect x="224" y="88" width="228" height="30" rx="5" fill="#ece6db" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="338" y="107" text-anchor="middle" fill="#292524">① 审查触发信号 (Smell)</text>
+
+    <rect x="470" y="88" width="292" height="30" rx="5" fill="#ece6db" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="616" y="107" text-anchor="middle" fill="#292524">② 潜伏失效机制 (为何常规测试漏网)</text>
+
+    <rect x="780" y="88" width="356" height="30" rx="5" fill="#ece6db" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="958" y="107" text-anchor="middle" fill="#292524">③ 修复策略、工程闸门与必配单测</text>
+  </g>
+
+  <!-- ==================== ROW 1: Input Cast & Short-Circuit ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Category Card -->
+    <rect x="24" y="128" width="184" height="92" rx="6" fill="url(#hdrRust)"/>
+    <rect x="36" y="139" width="114" height="20" rx="10" fill="#ffffff" fill-opacity="0.18"/>
+    <text x="93" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff5f2">01 · 类型与顺序边界</text>
+    <text x="36" y="182" font-size="14" font-weight="700" fill="#ffffff">输入强转与重排短路</text>
+    <text x="36" y="204" font-size="11" fill="#f7ddd6">短词表 / 外部索引加载</text>
+
+    <!-- Arrows -->
+    <polygon points="212,169 221,174 212,179" fill="#b03e25"/>
+    <polygon points="457,169 466,174 457,179" fill="#b03e25"/>
+    <polygon points="767,169 776,174 767,179" fill="#b03e25"/>
+
+    <!-- Trigger Card -->
+    <rect x="224" y="128" width="228" height="92" rx="6" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1.2"/>
+    <circle cx="238" cy="150" r="3" fill="#8c2d19"/>
+    <text x="247" y="154" font-size="11.5" fill="#1c1917">JSON/.npy 直连 .to(int64)</text>
+    <circle cx="238" cy="175" r="3" fill="#8c2d19"/>
+    <text x="247" y="179" font-size="11.5" fill="#1c1917">按 len &gt;= V 直接短路返回</text>
+    <circle cx="238" cy="200" r="3" fill="#8c2d19"/>
+    <text x="247" y="204" font-size="11.5" fill="#1c1917">仅查 isinstance(x, int)</text>
+
+    <!-- Mechanism Card -->
+    <rect x="470" y="128" width="292" height="92" rx="6" fill="#ffffff" stroke="#ddb8ae" stroke-width="1.2"/>
+    <text x="484" y="154" font-size="11.5" fill="#292524">· [1.0, 2.5] 经强转被静默截断不报错</text>
+    <text x="484" y="179" font-size="11.5" fill="#8c2d19" font-weight="600">· Python 中 True 是 int，混入合法 ID</text>
+    <text x="484" y="204" font-size="11.5" fill="#292524">· 全词表倒序重排被长度短路直接吞掉</text>
+
+    <!-- Fix & Test Card -->
+    <rect x="780" y="128" width="356" height="92" rx="6" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1.2"/>
+    <text x="794" y="151" font-size="11.5" font-weight="600" fill="#1c1917">强转前验原始类型：int 且非 bool；npy 验 np.integer</text>
+    <text x="794" y="173" font-size="11.5" fill="#292524">短路必验恒等顺序：len==V 且 equal(ids, arange(V))</text>
+    <rect x="792" y="186" width="332" height="24" rx="4" fill="#f3ddd6"/>
+    <text x="802" y="202" font-size="11" font-weight="700" fill="#8c2d19">必补防线：校验 1D 非空 · [0, V) 范围 · 唯一去重</text>
+  </g>
+
+  <!-- ==================== ROW 2: Padded vs Org Alignment ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Category Card -->
+    <rect x="24" y="230" width="184" height="92" rx="6" fill="url(#hdrAmber)"/>
+    <rect x="36" y="241" width="114" height="20" rx="10" fill="#ffffff" fill-opacity="0.18"/>
+    <text x="93" y="255" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fffaf0">02 · 硬件对齐边界</text>
+    <text x="36" y="284" font-size="14" font-weight="700" fill="#ffffff">对齐尾行与全负越界</text>
+    <text x="36" y="306" font-size="11" fill="#fcecd2">量化头 &amp; Logits 裁剪</text>
+
+    <!-- Arrows -->
+    <polygon points="212,271 221,276 212,281" fill="#a87022"/>
+    <polygon points="457,271 466,276 457,281" fill="#a87022"/>
+    <polygon points="767,271 776,276 767,281" fill="#a87022"/>
+
+    <!-- Trigger Card -->
+    <rect x="224" y="230" width="228" height="92" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <circle cx="238" cy="252" r="3" fill="#8a5a18"/>
+    <text x="247" y="256" font-size="11.5" fill="#1c1917">成对字段 vocab / org_vocab</text>
+    <circle cx="238" cy="277" r="3" fill="#8a5a18"/>
+    <text x="247" y="281" font-size="11.5" fill="#1c1917">照抄上游 padding 未合并</text>
+    <circle cx="238" cy="302" r="3" fill="#8a5a18"/>
+    <text x="247" y="306" font-size="11.5" fill="#1c1917">实验仅测 2 的幂次词表</text>
+
+    <!-- Mechanism Card -->
+    <rect x="470" y="230" width="292" height="92" rx="6" fill="#ffffff" stroke="#dec296" stroke-width="1.2"/>
+    <text x="484" y="256" font-size="11.5" fill="#292524">· 质数词表 (4099) 违背 64 行量化对齐崩溃</text>
+    <text x="484" y="281" font-size="11.5" fill="#292524">· 物理/逻辑混写跳过尾行裁剪 (4160→4099)</text>
+    <text x="484" y="306" font-size="11.5" fill="#8a5a18" font-weight="600">· 全负 logits 时零权重假词 0.0 胜出越界</text>
+
+    <!-- Fix & Test Card -->
+    <rect x="780" y="230" width="356" height="92" rx="6" fill="#fcf7ee" stroke="#dec296" stroke-width="1.2"/>
+    <text x="794" y="253" font-size="11.5" font-weight="600" fill="#1c1917">lcm(target_pad, quant_pad) 合并对齐，尾行权重清零</text>
+    <text x="794" y="275" font-size="11.5" fill="#292524">严格区分 vocab_size(padded) 与 org_vocab_size</text>
+    <rect x="792" y="288" width="332" height="24" rx="4" fill="#f5e3c3"/>
+    <text x="802" y="304" font-size="11" font-weight="700" fill="#8a5a18">必配单测：质数维度 (4099) + 全负 logits 边界推演</text>
+  </g>
+
+  <!-- ==================== ROW 3: Global Cache Memory Leak & Safety Gates ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Category Card -->
+    <rect x="24" y="332" width="184" height="92" rx="6" fill="url(#hdrNavy)"/>
+    <rect x="36" y="343" width="114" height="20" rx="10" fill="#ffffff" fill-opacity="0.18"/>
+    <text x="93" y="357" text-anchor="middle" font-size="10.5" font-weight="700" fill="#eef6fa">03 · 显存与状态边界</text>
+    <text x="36" y="386" font-size="14" font-weight="700" fill="#ffffff">全局缓存泄漏与闸门</text>
+    <text x="36" y="408" font-size="11" fill="#d9eaf3">派生量化 · 热换权 · TP</text>
+
+    <!-- Arrows -->
+    <polygon points="212,373 221,378 212,383" fill="#2c698a"/>
+    <polygon points="457,373 466,378 457,383" fill="#2c698a"/>
+    <polygon points="767,373 776,378 767,383" fill="#2c698a"/>
+
+    <!-- Trigger Card -->
+    <rect x="224" y="332" width="228" height="92" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <circle cx="238" cy="354" r="3" fill="#1e4e68"/>
+    <text x="247" y="358" font-size="11.5" fill="#1c1917">临时大张量进公开 API 后 del</text>
+    <circle cx="238" cy="379" r="3" fill="#1e4e68"/>
+    <text x="247" y="383" font-size="11.5" fill="#1c1917">派生头脱离 Target 独立量化</text>
+    <circle cx="238" cy="404" r="3" fill="#1e4e68"/>
+    <text x="247" y="408" font-size="11.5" fill="#1c1917">单卡索引切片未拦截 TP &gt; 1</text>
+
+    <!-- Mechanism Card -->
+    <rect x="470" y="332" width="292" height="92" rx="6" fill="#ffffff" stroke="#bfd3df" stroke-width="1.2"/>
+    <text x="484" y="358" font-size="11.5" fill="#1e4e68" font-weight="600">· 公开量化函数写入全局 _SOURCES 强引用</text>
+    <text x="484" y="383" font-size="11.5" fill="#292524">· del 失效，~0.50 GiB BF16 切片永久滞留</text>
+    <text x="484" y="408" font-size="11.5" fill="#292524">· 热换权覆盖 Target 后派生 Draft 陈旧失步</text>
+
+    <!-- Fix & Test Card -->
+    <rect x="780" y="332" width="356" height="92" rx="6" fill="#f3f7f9" stroke="#bfd3df" stroke-width="1.2"/>
+    <text x="794" y="355" font-size="11.5" font-weight="600" fill="#1c1917">改调私有量化跳过注册，重置元信息后 del + 清缓存</text>
+    <text x="794" y="377" font-size="11.5" fill="#292524">Fail-Fast：reload 拒绝在线热载；TP&gt;1 显式抛异常</text>
+    <rect x="792" y="390" width="332" height="24" rx="4" fill="#e5eff4"/>
+    <text x="802" y="406" font-size="11" font-weight="700" fill="#1e4e68">审查守则：大对象进库函数必追查全局 dict / hook</text>
+  </g>
+
+  <!-- ==================== ROW 4: Asymmetric Pointer Alignment & Static Buffer ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Category Card -->
+    <rect x="24" y="434" width="184" height="92" rx="6" fill="url(#hdrForest)"/>
+    <rect x="36" y="445" width="114" height="20" rx="10" fill="#ffffff" fill-opacity="0.18"/>
+    <text x="93" y="459" text-anchor="middle" font-size="10.5" font-weight="700" fill="#eef9f4">04 · 指针与缓冲契约</text>
+    <text x="36" y="488" font-size="14" font-weight="700" fill="#ffffff">不对称对齐与静态复用</text>
+    <text x="36" y="510" font-size="11" fill="#d3ebe0">双输入算子 &amp; CUDA Graph</text>
+
+    <!-- Arrows -->
+    <polygon points="212,475 221,480 212,485" fill="#317358"/>
+    <polygon points="457,475 466,480 457,485" fill="#317358"/>
+    <polygon points="767,475 776,480 767,485" fill="#317358"/>
+
+    <!-- Trigger Card -->
+    <rect x="224" y="434" width="228" height="92" rx="6" fill="#eff6f2" stroke="#b0d1c2" stroke-width="1.2"/>
+    <circle cx="238" cy="456" r="3" fill="#245642"/>
+    <text x="247" y="460" font-size="11.5" fill="#1c1917">仅查输入 A 对齐，漏查权重 B</text>
+    <circle cx="238" cy="481" r="3" fill="#245642"/>
+    <text x="247" y="485" font-size="11.5" fill="#1c1917">误把 contiguous 当 16B 对齐</text>
+    <circle cx="238" cy="506" r="3" fill="#245642"/>
+    <text x="247" y="510" font-size="11.5" fill="#1c1917">静态缓冲复用省略 fill_(-inf)</text>
+
+    <!-- Mechanism Card -->
+    <rect x="470" y="434" width="292" height="92" rx="6" fill="#ffffff" stroke="#b0d1c2" stroke-width="1.2"/>
+    <text x="484" y="460" font-size="11.5" fill="#245642" font-weight="600">· backing[1:].view() 连续但仅 2B 对齐</text>
+    <text x="484" y="485" font-size="11.5" fill="#292524">· 128-bit 向量加载触发未对齐内存异常</text>
+    <text x="484" y="510" font-size="11.5" fill="#292524">· 动态列集或下游原地改写会残留幽灵旧值</text>
+
+    <!-- Fix & Test Card -->
+    <rect x="780" y="434" width="356" height="92" rx="6" fill="#eff6f2" stroke="#b0d1c2" stroke-width="1.2"/>
+    <text x="794" y="457" font-size="11.5" font-weight="600" fill="#1c1917">双输入对称扫描：A/B 同验 data_ptr 与 row_stride</text>
+    <text x="794" y="479" font-size="11.5" fill="#292524">静态缓冲标明双不变量：固定写入列集 + 下游只读</text>
+    <rect x="792" y="492" width="332" height="24" rx="4" fill="#dceee5"/>
+    <text x="802" y="508" font-size="11" font-weight="700" fill="#245642">必配单测：偏移 1 元素视图拒入核 + 多步图重放</text>
+  </g>
+
+  <!-- ==================== ROW 5: Anti-Silent-Fallback Unit Testing ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <!-- Category Card -->
+    <rect x="24" y="536" width="184" height="92" rx="6" fill="url(#hdrPlum)"/>
+    <rect x="36" y="547" width="114" height="20" rx="10" fill="#ffffff" fill-opacity="0.18"/>
+    <text x="93" y="561" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f5f0fa">05 · 防退化门禁</text>
+    <text x="36" y="590" font-size="14" font-weight="700" fill="#ffffff">防静默回退测试守则</text>
+    <text x="36" y="612" font-size="11" fill="#e2d7ee">路由断言 &amp; 端到端闭环</text>
+
+    <!-- Arrows -->
+    <polygon points="212,577 221,582 212,587" fill="#624f7a"/>
+    <polygon points="457,577 466,582 457,587" fill="#624f7a"/>
+    <polygon points="767,577 776,582 767,587" fill="#624f7a"/>
+
+    <!-- Trigger Card -->
+    <rect x="224" y="536" width="228" height="92" rx="6" fill="#f6f3f9" stroke="#cfc4dc" stroke-width="1.2"/>
+    <circle cx="238" cy="558" r="3" fill="#4a3b5c"/>
+    <text x="247" y="562" font-size="11.5" fill="#1c1917">优化单测仅校验数值误差</text>
+    <circle cx="238" cy="583" r="3" fill="#4a3b5c"/>
+    <text x="247" y="587" font-size="11.5" fill="#1c1917">路由表漏配新形状 (如 M=7)</text>
+    <circle cx="238" cy="608" r="3" fill="#4a3b5c"/>
+    <text x="247" y="612" font-size="11.5" fill="#1c1917">仅测 Eager 忽略图捕获重放</text>
+
+    <!-- Mechanism Card -->
+    <rect x="470" y="536" width="292" height="92" rx="6" fill="#ffffff" stroke="#cfc4dc" stroke-width="1.2"/>
+    <text x="484" y="562" font-size="11.5" fill="#292524">· 路由/前提不符时静默回退至 F.linear</text>
+    <text x="484" y="587" font-size="11.5" fill="#4a3b5c" font-weight="600">· 回退路径精度 100% 正确，CI 呈“伪绿灯”</text>
+    <text x="484" y="612" font-size="11.5" fill="#292524">· 优化内核从未执行，性能收益悄然归零</text>
+
+    <!-- Fix & Test Card -->
+    <rect x="780" y="536" width="356" height="92" rx="6" fill="#f6f3f9" stroke="#cfc4dc" stroke-width="1.2"/>
+    <text x="794" y="559" font-size="11.5" font-weight="600" fill="#1c1917">回退埋雷：monkeypatch F.linear → pytest.fail()</text>
+    <text x="794" y="581" font-size="11.5" fill="#292524">先断言 _runtime_ok，再跑目标算子，最后比对精度</text>
+    <rect x="792" y="594" width="332" height="24" rx="4" fill="#e9e1f2"/>
+    <text x="802" y="610" font-size="11" font-weight="700" fill="#4a3b5c">端到端闭环：Formal Trace 核对目标核调用次数</text>
+  </g>
+
+  <!-- Footer Key Takeaway Bar -->
+  <rect x="24" y="640" width="1112" height="26" rx="4" fill="#efeae0"/>
+  <text x="580" y="657" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.2" font-weight="600" fill="#57534e">核心审代码心法：别用“2 的幂次 + 合法正数 + 单次 Eager”哄自己通过 CI — 专挑质数、全负、偏移视图与回退埋雷去撞边界</text>
+</svg>

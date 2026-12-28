@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 668" width="1160" height="668">
+  <defs>
+    <linearGradient id="bgPaperQ" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcfbf8"/>
+      <stop offset="100%" stop-color="#f6f2ea"/>
+    </linearGradient>
+    <linearGradient id="hdrAmberQ" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a18"/>
+      <stop offset="100%" stop-color="#a87022"/>
+    </linearGradient>
+    <linearGradient id="hdrNavyQ" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e4e68"/>
+      <stop offset="100%" stop-color="#2c698a"/>
+    </linearGradient>
+    <linearGradient id="hdrGreenQ" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#245642"/>
+      <stop offset="100%" stop-color="#317358"/>
+    </linearGradient>
+    <linearGradient id="hdrRedQ" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8c2d19"/>
+      <stop offset="100%" stop-color="#b03e25"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1160" height="668" rx="8" fill="url(#bgPaperQ)" stroke="#dcd6ca" stroke-width="1.5"/>
+
+  <!-- Top Editorial Rule & Title -->
+  <rect x="24" y="20" width="5" height="44" rx="2" fill="#8c2d19"/>
+  <text x="40" y="40" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="700" fill="#1c1917">低比特量化 GPU 执行内核与 SM89 Roofline 选型对照</text>
+  <text x="40" y="61" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" fill="#6b655e">W4A16 Marlin（加载期 Repack + 寄存器解包 → BF16 1×）vs W8A8 FP8（PTPC 尾声缩放 / Block-wise 内循环缩放 → 原生 FP8 2×）</text>
+  <line x1="24" y1="76" x2="1136" y2="76" stroke="#d8d1c5" stroke-width="1"/>
+
+  <!-- ==================== LEFT PANEL: W4A16 MARLIN ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="88" width="548" height="338" rx="8" fill="#ffffff" stroke="#dec296" stroke-width="1.4"/>
+    <rect x="24" y="88" width="548" height="38" rx="8" fill="url(#hdrAmberQ)"/>
+    <rect x="24" y="114" width="548" height="12" fill="url(#hdrAmberQ)"/>
+    <text x="40" y="112" font-size="13.5" font-weight="700" fill="#ffffff">路径 A：W4A16 NVFP4 · Marlin 内核（SM89 走 BF16 Tensor Core · 1×）</text>
+
+    <!-- Step 1: Load-time Repack -->
+    <rect x="40" y="138" width="516" height="54" rx="6" fill="#fcf7ee" stroke="#c89b5a" stroke-width="1.2" stroke-dasharray="4,3"/>
+    <rect x="50" y="146" width="96" height="20" rx="3" fill="#8a5a18"/>
+    <text x="98" y="160" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">加载期 Repack</text>
+    <text x="156" y="160" font-size="11.5" font-weight="700" fill="#1c1917">按 mma.sync 32 线程交错槽位预先重排 4-bit 权重与 Scale</text>
+    <text x="50" y="182" font-size="10.8" fill="#6b4e1e">一箭双雕：推理期既零 SMEM Bank Conflict，又让解包数据直接落位目标寄存器，免片上倒腾</text>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="416" y1="192" x2="416" y2="207" stroke="#8a5a18" stroke-width="1.8"/>
+    <polygon points="411,204 416,212 421,204" fill="#8a5a18"/>
+
+    <!-- Step 2: Dual Inputs -->
+    <rect x="40" y="212" width="218" height="50" rx="5" fill="#eef4f7" stroke="#9dbbd0" stroke-width="1.2"/>
+    <text x="149" y="232" text-anchor="middle" font-size="11.8" font-weight="700" fill="#1e4e68">激活 X：保持原生 BF16 (A16)</text>
+    <text x="149" y="250" text-anchor="middle" font-size="10.5" fill="#57534e">免动态量化核开销，直接入片上</text>
+
+    <rect x="274" y="212" width="282" height="50" rx="5" fill="#eff6f2" stroke="#9bc4b2" stroke-width="1.2"/>
+    <text x="415" y="232" text-anchor="middle" font-size="11.8" font-weight="700" fill="#245642">权重 W：4.5-bit 极窄搬运 (DRAM→Reg)</text>
+    <text x="415" y="250" text-anchor="middle" font-size="10.5" fill="#57534e">搬运字节较 BF16 降 3.56×，较 FP8 少 ~1.8×</text>
+
+    <!-- Arrows 2 -> 3 -->
+    <line x1="149" y1="262" x2="149" y2="338" stroke="#1e4e68" stroke-width="1.8"/>
+    <polygon points="144,335 149,343 154,335" fill="#1e4e68"/>
+    <line x1="415" y1="262" x2="415" y2="275" stroke="#245642" stroke-width="1.8"/>
+    <polygon points="410,272 415,280 420,272" fill="#245642"/>
+
+    <!-- Step 3: Register In-place Dequant -->
+    <rect x="200" y="280" width="356" height="50" rx="5" fill="#fbf3f0" stroke="#c07b69" stroke-width="1.3"/>
+    <text x="378" y="299" text-anchor="middle" font-size="11.8" font-weight="700" fill="#8c2d19">寄存器原地位运算解包（E2M1 → BF16 × s_block）</text>
+    <text x="378" y="318" text-anchor="middle" font-size="10.5" fill="#6b3426">极轻量移位/掩码指令，完全被长延迟 DRAM 访存掩盖（延迟隐藏）</text>
+
+    <!-- Arrow 3 -> 4 -->
+    <line x1="312" y1="330" x2="312" y2="340" stroke="#8c2d19" stroke-width="1.8"/>
+    <polygon points="307,337 312,345 317,337" fill="#8c2d19"/>
+
+    <!-- Step 4: BF16 TC + Epilogue -->
+    <rect x="40" y="345" width="310" height="40" rx="5" fill="#8a5a18"/>
+    <text x="195" y="363" text-anchor="middle" font-size="11.8" font-weight="700" fill="#ffffff">SM89 BF16 Tensor Core 乘加</text>
+    <text x="195" y="378" text-anchor="middle" font-size="10.2" fill="#fcecd2">稠密峰值 165 TFLOPS (1×) · 累加至 FP32</text>
+
+    <line x1="350" y1="365" x2="368" y2="365" stroke="#8a5a18" stroke-width="1.8"/>
+    <polygon points="365,360 374,365 365,370" fill="#8a5a18"/>
+
+    <rect x="374" y="345" width="182" height="40" rx="5" fill="#f5e3c3" stroke="#c89b5a" stroke-width="1.2"/>
+    <text x="465" y="363" text-anchor="middle" font-size="11.2" font-weight="700" fill="#7c3a08">Epilogue 乘全局 s_global</text>
+    <text x="465" y="378" text-anchor="middle" font-size="10" fill="#6b4e1e">转回 BF16 写回 DRAM</text>
+
+    <!-- Bottom Tag -->
+    <rect x="40" y="394" width="516" height="22" rx="4" fill="#fcf7ee"/>
+    <text x="298" y="409" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8a5a18">优势场景：单并发 / 低并发 Decode（Memory-Bound），靠 4.5-bit 极限压带宽</text>
+  </g>
+
+  <!-- ==================== RIGHT PANEL: W8A8 NATIVE FP8 ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="588" y="88" width="548" height="338" rx="8" fill="#ffffff" stroke="#bfd3df" stroke-width="1.4"/>
+    <rect x="588" y="88" width="548" height="38" rx="8" fill="url(#hdrNavyQ)"/>
+    <rect x="588" y="114" width="548" height="12" fill="url(#hdrNavyQ)"/>
+    <text x="604" y="112" font-size="13.5" font-weight="700" fill="#ffffff">路径 B：W8A8 原生 FP8 · 共享可重构 Tensor Core（330 TFLOPS · 2×）</text>
+
+    <!-- Top Input Bar -->
+    <rect x="604" y="138" width="516" height="46" rx="5" fill="#eef4f7" stroke="#9dbbd0" stroke-width="1.2"/>
+    <text x="862" y="157" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e4e68">双端 FP8 (E4M3) 输入：激活 X 动态量化 + 权重 W 离线 FP8</text>
+    <text x="862" y="175" text-anchor="middle" font-size="10.5" fill="#44403c">MoE 中间层采用融合核 silu_and_mul_per_block_quant，避免 BF16 落盘再重读</text>
+
+    <!-- Branch arrows -->
+    <line x1="729" y1="184" x2="729" y2="196" stroke="#1e4e68" stroke-width="1.8"/>
+    <polygon points="724,193 729,201 734,193" fill="#1e4e68"/>
+    <line x1="995" y1="184" x2="995" y2="196" stroke="#8c2d19" stroke-width="1.8"/>
+    <polygon points="990,193 995,201 1000,193" fill="#8c2d19"/>
+
+    <!-- Sub-col B1: PTPC -->
+    <rect x="604" y="201" width="250" height="184" rx="6" fill="#f7fafc" stroke="#9dbbd0" stroke-width="1.2"/>
+    <rect x="614" y="209" width="230" height="24" rx="4" fill="#1e4e68"/>
+    <text x="729" y="225" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">PTPC（CutlassFP8 · 粗粒度）</text>
+
+    <rect x="614" y="241" width="230" height="54" rx="4" fill="#ffffff" stroke="#bfd3df" stroke-width="1"/>
+    <text x="729" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#1e4e68">Mainloop：16 趟 K-tile 循环</text>
+    <text x="729" y="274" text-anchor="middle" font-size="10.2" fill="#44403c">FP8 MMA 连续累加至 acc</text>
+    <text x="729" y="289" text-anchor="middle" font-size="10.2" fill="#57534e">循环内完全不处理 scale</text>
+
+    <rect x="614" y="303" width="230" height="46" rx="4" fill="#dceee5" stroke="#245642" stroke-width="1.2"/>
+    <text x="729" y="321" text-anchor="middle" font-size="11" font-weight="700" fill="#245642">Epilogue 尾声统一乘 1 次</text>
+    <text x="729" y="339" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1c1917">acc × a_scale[m] × w_scale[n]</text>
+
+    <text x="729" y="372" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e4e68">(段0 + 段1 + … + 段15) × s</text>
+
+    <!-- Sub-col B2: Block-wise [128, 128] -->
+    <rect x="870" y="201" width="250" height="184" rx="6" fill="#fdf7f5" stroke="#ddb8ae" stroke-width="1.2"/>
+    <rect x="880" y="209" width="230" height="24" rx="4" fill="#8c2d19"/>
+    <text x="995" y="225" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">Block-wise [128,128]（MoE 主干）</text>
+
+    <rect x="880" y="241" width="230" height="74" rx="4" fill="#fbf3f0" stroke="#8c2d19" stroke-width="1.3"/>
+    <text x="995" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#8c2d19">Mainloop 内循环（每 128 K-tile）</text>
+    <text x="995" y="275" text-anchor="middle" font-size="10.2" fill="#292524">1) FP8 MMA 算完 128 块局部和</text>
+    <text x="995" y="291" text-anchor="middle" font-size="10.2" font-weight="700" fill="#8c2d19">2) 立刻乘 a_scale[k] · w_scale[k]</text>
+    <text x="995" y="307" text-anchor="middle" font-size="10.2" fill="#292524">3) 累加进外层 FP32 总账 acc</text>
+
+    <rect x="880" y="323" width="230" height="26" rx="4" fill="#ffffff" stroke="#d8d1c5" stroke-width="1"/>
+    <text x="995" y="340" text-anchor="middle" font-size="10.5" fill="#57534e">Epilogue：转回 BF16 写回 DRAM</text>
+
+    <text x="995" y="372" text-anchor="middle" font-size="10.8" font-weight="700" fill="#8c2d19">段0·s0 + 段1·s1 + … + 段15·s15</text>
+
+    <!-- Bottom Tag -->
+    <rect x="604" y="394" width="516" height="22" rx="4" fill="#eef4f7"/>
+    <text x="862" y="409" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e4e68">优势场景：高并发 / Prefill（Compute-Bound），吃满同块 Tensor Core 的 2× 原生算力</text>
+  </g>
+
+  <!-- ==================== BOTTOM LEFT: SM89 ROOFLINE ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="24" y="440" width="582" height="190" rx="8" fill="#ffffff" stroke="#d8d1c5" stroke-width="1.3"/>
+    <text x="40" y="463" font-size="13" font-weight="700" fill="#1c1917">SM89 (RTX 4090) Roofline 选型分水岭：Memory-Bound vs Compute-Bound</text>
+
+    <!-- Shaded Regimes -->
+    <rect x="84" y="476" width="150" height="120" fill="#fcf7ee" opacity="0.85"/>
+    <rect x="384" y="476" width="194" height="120" fill="#eef4f7" opacity="0.85"/>
+
+    <!-- Grid lines -->
+    <line x1="84" y1="536" x2="578" y2="536" stroke="#e7e1d7" stroke-width="1" stroke-dasharray="3,3"/>
+    <line x1="84" y1="476" x2="578" y2="476" stroke="#e7e1d7" stroke-width="1" stroke-dasharray="3,3"/>
+
+    <!-- Axes -->
+    <line x1="84" y1="596" x2="584" y2="596" stroke="#44403c" stroke-width="1.5"/>
+    <polygon points="581,592 590,596 581,600" fill="#44403c"/>
+    <line x1="84" y1="596" x2="84" y2="468" stroke="#44403c" stroke-width="1.5"/>
+    <polygon points="80,471 84,462 88,471" fill="#44403c"/>
+
+    <!-- Axis Labels -->
+    <text x="76" y="540" text-anchor="end" font-size="10" font-weight="600" fill="#8a5a18">165</text>
+    <text x="76" y="481" text-anchor="end" font-size="10" font-weight="600" fill="#1e4e68">330</text>
+    <text x="42" y="514" text-anchor="middle" font-size="10" fill="#57534e" transform="rotate(-90 42 514)">TFLOPS</text>
+    <text x="334" y="622" text-anchor="middle" font-size="10.5" fill="#57534e">算术强度 I = FLOPs / Bytes（随并发 M 增大向右移动）</text>
+
+    <!-- Roofline Curves -->
+    <!-- Bandwidth Slope: (84,596) -> (234,536) -> (384,476) -->
+    <line x1="84" y1="596" x2="384" y2="476" stroke="#245642" stroke-width="2.4"/>
+    <!-- BF16 Ceiling: (234,536) -> (578,536) -->
+    <line x1="234" y1="536" x2="578" y2="536" stroke="#8a5a18" stroke-width="2.2" stroke-dasharray="6,3"/>
+    <!-- FP8 Ceiling: (384,476) -> (578,476) -->
+    <line x1="384" y1="476" x2="578" y2="476" stroke="#1e4e68" stroke-width="2.6"/>
+
+    <!-- Ridge Vertical Dashed Guides -->
+    <line x1="234" y1="536" x2="234" y2="596" stroke="#c89b5a" stroke-width="1" stroke-dasharray="3,3"/>
+    <line x1="384" y1="476" x2="384" y2="596" stroke="#7aa4bf" stroke-width="1" stroke-dasharray="3,3"/>
+    <text x="234" y="607" text-anchor="middle" font-size="9.5" fill="#8a5a18">~165</text>
+    <text x="384" y="607" text-anchor="middle" font-size="9.5" fill="#1e4e68">~330</text>
+
+    <!-- Slope label -->
+    <text x="234" y="524" font-size="9.8" font-weight="700" fill="#245642" transform="rotate(-21.8 234 524)">1,008 GB/s 带宽斜坡</text>
+
+    <!-- Ceiling Labels -->
+    <text x="574" y="529" text-anchor="end" font-size="10" font-weight="700" fill="#8a5a18">BF16 TC 峰值 165 TFLOPS (1×)</text>
+    <text x="574" y="494" text-anchor="end" font-size="10" font-weight="700" fill="#1e4e68">FP8 原生 TC 峰值 330 TFLOPS (2×)</text>
+
+    <!-- Operating Points -->
+    <circle cx="138" cy="574.4" r="5" fill="#8c2d19" stroke="#ffffff" stroke-width="1.5"/>
+    <rect x="92" y="482" width="136" height="36" rx="4" fill="#ffffff" stroke="#dec296" stroke-width="1"/>
+    <text x="160" y="497" text-anchor="middle" font-size="10.2" font-weight="700" fill="#8c2d19">单并发 M=1/4 Decode</text>
+    <text x="160" y="512" text-anchor="middle" font-size="9.8" fill="#57534e">选 W4A16 Marlin 砍字节</text>
+    <line x1="138" y1="518" x2="138" y2="567" stroke="#8c2d19" stroke-width="1" stroke-dasharray="2,2"/>
+
+    <circle cx="408" cy="476" r="5" fill="#1e4e68" stroke="#ffffff" stroke-width="1.5"/>
+    <line x1="408" y1="482" x2="408" y2="548" stroke="#1e4e68" stroke-width="1" stroke-dasharray="2,2"/>
+    <rect x="396" y="548" width="172" height="36" rx="4" fill="#ffffff" stroke="#bfd3df" stroke-width="1"/>
+    <text x="482" y="563" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1e4e68">高并发 / 长 Prefill</text>
+    <text x="482" y="578" text-anchor="middle" font-size="9.8" fill="#57534e">切 W8A8 FP8 吃 2× 算力</text>
+  </g>
+
+  <!-- ==================== BOTTOM RIGHT: DRAFT LM_HEAD MEASURED ==================== -->
+  <g font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+    <rect x="622" y="440" width="514" height="190" rx="8" fill="#ffffff" stroke="#d8d1c5" stroke-width="1.3"/>
+    <text x="638" y="463" font-size="12.5" font-weight="700" fill="#1c1917">单并发 M=1 算子微基准对照：draft lm_head 延迟与权重搬运量</text>
+
+    <!-- Row 1: BF16 -->
+    <text x="638" y="494" font-size="11" font-weight="600" fill="#292524">BF16 原版 (248K)</text>
+    <rect x="770" y="481" width="206" height="18" rx="3" fill="#9dbbd0"/>
+    <text x="984" y="494" font-size="10.8" font-weight="700" fill="#44403c">1.089 ms · 1,017 MB</text>
+
+    <!-- Row 2: FP8 PTPC -->
+    <text x="638" y="523" font-size="11" font-weight="600" fill="#1e4e68">FP8 PTPC (W8A8)</text>
+    <rect x="770" y="510" width="123" height="18" rx="3" fill="#2c698a"/>
+    <text x="901" y="523" font-size="10.8" font-weight="700" fill="#1e4e68">0.648 ms · 510 MB (1.68×)</text>
+
+    <!-- Row 3: NVFP4 Full -->
+    <text x="638" y="552" font-size="11" font-weight="700" fill="#8a5a18">NVFP4 全词表 (248K)</text>
+    <rect x="770" y="539" width="69" height="18" rx="3" fill="#a87022"/>
+    <text x="847" y="552" font-size="10.8" font-weight="700" fill="#8a5a18">0.367 ms · 286 MB (2.97×)</text>
+
+    <!-- Row 4: NVFP4 + 128K -->
+    <text x="638" y="581" font-size="11" font-weight="700" fill="#245642">NVFP4 + 128K 裁剪</text>
+    <rect x="770" y="568" width="31" height="18" rx="3" fill="#245642"/>
+    <text x="809" y="581" font-size="10.8" font-weight="700" fill="#245642">0.165 ms · 151 MB (6.60× · 915 GB/s)</text>
+
+    <!-- Insight Strip -->
+    <rect x="638" y="596" width="482" height="24" rx="4" fill="#fbf3f0" stroke="#ddb8ae" stroke-width="1"/>
+    <text x="879" y="612" text-anchor="middle" font-size="10.5" font-weight="600" fill="#8c2d19">实证：M=1 下 FP8 搬运量近 NVFP4 的 1.8× 且多一次激活量化，2× 算力无用武之地</text>
+  </g>
+
+  <!-- Footer Key Takeaway Bar -->
+  <rect x="24" y="638" width="1112" height="22" rx="4" fill="#efeae0"/>
+  <text x="580" y="653" text-anchor="middle" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" fill="#57534e">选型铁律：访存受限拼权重比特数与片上解包效率（Marlin W4A16），算力受限拼原生窄位宽 Tensor Core（SM89 W8A8 FP8 / Blackwell 原生 FP4）</text>
+</svg>
